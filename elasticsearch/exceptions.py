@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 from typing import Any, Dict, Type
 
@@ -42,13 +26,11 @@ __all__ = [
 class ApiError(_ApiError):
     @property
     def status_code(self) -> int:
-        """Backwards-compatible way to access ``self.meta.status``"""
-        return self.meta.status
+        pass
 
     @property
     def error(self) -> str:
-        """Backwards-compatible way to access ``self.message``"""
-        return self.message
+        pass
 
     @property
     def info(self) -> Any:
@@ -83,45 +65,39 @@ class ApiError(_ApiError):
 
 
 class UnsupportedProductError(ApiError):
-    """Error which is raised when the client detects
-    it's not connected to a supported product.
-    """
 
     def __str__(self) -> str:
         return self.message
 
 
 class NotFoundError(ApiError):
-    """Exception representing a 404 status code."""
+    pass
 
 
 class ConflictError(ApiError):
-    """Exception representing a 409 status code."""
+    pass
 
 
 class BadRequestError(ApiError):
-    """Exception representing a 400 status code."""
+    pass
 
 
 class AuthenticationException(ApiError):
-    """Exception representing a 401 status code."""
+    pass
 
 
 class AuthorizationException(ApiError):
-    """Exception representing a 403 status code."""
+    pass
 
 
 class ElasticsearchWarning(TransportWarning):
-    """Warning that is raised when a deprecated option
-    or incorrect usage is flagged via the 'Warning' HTTP header.
-    """
+    pass
 
 
 class GeneralAvailabilityWarning(TransportWarning):
-    """Warning that is raised when a feature is not yet GA."""
+    pass
 
 
-# Aliases for backwards compatibility
 ElasticsearchDeprecationWarning = ElasticsearchWarning
 RequestError = BadRequestError
 

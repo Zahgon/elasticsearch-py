@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import json
 from datetime import date, datetime
@@ -66,7 +50,6 @@ class MetaField:
 
 
 class InstrumentedExpression:
-    """Proxy object for a ES|QL expression."""
 
     def __init__(self, expr: str):
         self._expr = expr
@@ -137,104 +120,46 @@ class InstrumentedExpression:
         return InstrumentedExpression(f"{self._render_value(value)} % {self._expr}")
 
     def is_null(self) -> "InstrumentedExpression":
-        """Compare the expression against NULL."""
-        return InstrumentedExpression(f"{self._expr} IS NULL")
+        pass
 
     def is_not_null(self) -> "InstrumentedExpression":
-        """Compare the expression against NOT NULL."""
-        return InstrumentedExpression(f"{self._expr} IS NOT NULL")
+        pass
 
     def in_(self, *values: Any) -> "InstrumentedExpression":
-        """Test if the expression equals one of the given values."""
-        rendered_values = ", ".join([f"{value}" for value in values])
-        return InstrumentedExpression(f"{self._expr} IN ({rendered_values})")
+        pass
 
     def like(self, *patterns: str) -> "InstrumentedExpression":
-        """Filter the expression using a string pattern."""
-        if len(patterns) == 1:
-            return InstrumentedExpression(
-                f"{self._expr} LIKE {self._render_value(patterns[0])}"
-            )
-        else:
-            return InstrumentedExpression(
-                f'{self._expr} LIKE ({", ".join([self._render_value(p) for p in patterns])})'
-            )
+        pass
 
     def rlike(self, *patterns: str) -> "InstrumentedExpression":
-        """Filter the expression using a regular expression."""
-        if len(patterns) == 1:
-            return InstrumentedExpression(
-                f"{self._expr} RLIKE {self._render_value(patterns[0])}"
-            )
-        else:
-            return InstrumentedExpression(
-                f'{self._expr} RLIKE ({", ".join([self._render_value(p) for p in patterns])})'
-            )
+        pass
 
     def match(self, query: str) -> "InstrumentedExpression":
         """Perform a match query on the field."""
         return InstrumentedExpression(f"{self._expr}:{self._render_value(query)}")
 
     def asc(self) -> "InstrumentedExpression":
-        """Return the field name representation for ascending sort order.
-
-        For use in ES|QL queries only.
-        """
-        return InstrumentedExpression(f"{self._expr} ASC")
+        pass
 
     def desc(self) -> "InstrumentedExpression":
-        """Return the field name representation for descending sort order.
-
-        For use in ES|QL queries only.
-        """
-        return InstrumentedExpression(f"{self._expr} DESC")
+        pass
 
     def nulls_first(self) -> "InstrumentedExpression":
-        """Return the field name representation for nulls first sort order.
-
-        For use in ES|QL queries only.
-        """
-        return InstrumentedExpression(f"{self._expr} NULLS FIRST")
+        pass
 
     def nulls_last(self) -> "InstrumentedExpression":
-        """Return the field name representation for nulls last sort order.
-
-        For use in ES|QL queries only.
-        """
-        return InstrumentedExpression(f"{self._expr} NULLS LAST")
+        pass
 
     def where(
         self, *expressions: Union[str, "InstrumentedExpression"]
     ) -> "InstrumentedExpression":
-        """Add a condition to be met for the row to be included.
-
-        Use only in expressions given in the ``STATS`` command.
-        """
-        if len(expressions) == 1:
-            return InstrumentedExpression(f"{self._expr} WHERE {expressions[0]}")
-        else:
-            return InstrumentedExpression(
-                f'{self._expr} WHERE {" AND ".join([f"({expr})" for expr in expressions])}'
-            )
+        pass
 
 
 E = InstrumentedExpression
 
 
 class InstrumentedField(InstrumentedExpression):
-    """Proxy object for a mapped document field.
-
-    An object of this instance is returned when a field is accessed as a class
-    attribute of a ``Document`` or ``InnerDoc`` subclass. These objects can
-    be used in any situation in which a reference to a field is required, such
-    as when specifying sort options in a search::
-
-        class MyDocument(Document):
-            name: str
-
-        s = MyDocument.search()
-        s = s.sort(-MyDocument.name)  # sort by name in descending order
-    """
 
     def __init__(self, name: str, field: Optional[Field]):
         if field and hasattr(field, "_es_name") and field._es_name:
@@ -243,20 +168,14 @@ class InstrumentedField(InstrumentedExpression):
         super().__init__(name)
         self._field = field
 
-    # note that the return value type here assumes classes will only be used to
-    # access fields (I haven't found a way to make this type dynamic based on a
-    # decision taken at runtime)
     def __getattr__(self, attr: str) -> "InstrumentedField":
         try:
-            # first let's see if this is an attribute of this object
             return super().__getattribute__(attr)  # type: ignore[no-any-return]
         except AttributeError:
             if self._field:
                 try:
-                    # next we see if we have a sub-field with this name
                     return InstrumentedField(f"{self._expr}.{attr}", self._field[attr])
                 except KeyError:
-                    # lastly we let the wrapped field resolve this attribute
                     return getattr(self._field, attr)  # type: ignore[no-any-return]
             else:
                 raise
@@ -283,7 +202,6 @@ class DocumentMeta(type):
     def __new__(
         cls, name: str, bases: Tuple[type, ...], attrs: Dict[str, Any]
     ) -> "DocumentMeta":
-        # DocumentMeta filters attrs in place
         attrs["_doc_type"] = DocumentOptions(name, bases, attrs)
         return super().__new__(cls, name, bases, attrs)
 
@@ -307,43 +225,10 @@ class DocumentOptions:
     def __init__(self, name: str, bases: Tuple[type, ...], attrs: Dict[str, Any]):
         meta = attrs.pop("Meta", None)
 
-        # create the mapping instance
         self.mapping: Mapping = getattr(meta, "mapping", Mapping())
 
-        # register the document's fields, which can be given in a few formats:
-        #
-        # class MyDocument(Document):
-        #     # required field using native typing
-        #     # (str, int, float, bool, datetime, date)
-        #     field1: str
-        #
-        #     # optional field using native typing
-        #     field2: Optional[datetime]
-        #
-        #     # array field using native typing
-        #     field3: list[int]
-        #
-        #     # sub-object, same as Object(MyInnerDoc)
-        #     field4: MyInnerDoc
-        #
-        #     # nested sub-objects, same as Nested(MyInnerDoc)
-        #     field5: list[MyInnerDoc]
-        #
-        #     # use typing, but override with any stock or custom field
-        #     field6: bool = MyCustomField()
-        #
-        #     # best mypy and pyright support and dataclass-like behavior
-        #     field7: M[date]
-        #     field8: M[str] = mapped_field(MyCustomText(), default="foo")
-        #
-        #     # legacy format without Python typing
-        #     field9 = Text()
-        #
-        #     # ignore attributes
-        #     field10: ClassVar[string] = "a regular class variable"
         annotations = attrs.get("__annotations__", {})
         if not annotations and annotationlib:
-            # Python 3.14+ uses annotationlib
             annotate = annotationlib.get_annotate_from_class_namespace(attrs)
             if annotate:
                 annotations = (
@@ -360,8 +245,6 @@ class DocumentOptions:
             required = None
             multi = None
             if name in annotations:
-                # the field has a type annotation, so next we try to figure out
-                # what field type we can use
                 type_ = annotations[name]
                 type_metadata = []
                 if isinstance(type_, _AnnotatedAlias):
@@ -375,27 +258,22 @@ class DocumentOptions:
                         skip = True
                         break
                     elif type_.__origin__ == Mapped:
-                        # M[type] -> extract the wrapped type
                         type_ = type_.__args__[0]
                     elif type_.__origin__ == Union:
                         if len(type_.__args__) == 2 and type_.__args__[1] is type(None):
-                            # Optional[type] -> mark instance as optional
                             required = False
                             type_ = type_.__args__[0]
                         else:
                             raise TypeError("Unsupported union")
                     elif type_.__origin__ in [list, List]:
-                        # List[type] -> mark instance as multi
                         multi = True
                         required = False
                         type_ = type_.__args__[0]
                     else:
                         break
                 if skip or type_ == ClassVar:
-                    # skip ClassVar attributes
                     continue
                 if type(type_) is UnionType:
-                    # a union given with the pipe syntax
                     args = get_args(type_)
                     if len(args) == 2 and args[1] is type(None):
                         required = False
@@ -406,15 +284,11 @@ class DocumentOptions:
                 field_args: List[Any] = []
                 field_kwargs: Dict[str, Any] = {}
                 if isinstance(type_, type) and issubclass(type_, InnerDoc):
-                    # object or nested field
                     field = Nested if multi else Object
                     field_args = [type_]
                 elif type_ in self.type_annotation_map:
-                    # use best field type for the type hint provided
                     field, field_kwargs = self.type_annotation_map[type_]  # type: ignore[assignment]
 
-                # if this field does not have a right-hand value, we look in the metadata
-                # of the annotation to see if we find it there
                 for md in type_metadata:
                     if isinstance(md, (_FieldMetadataDict, Field)):
                         attrs[name] = md
@@ -429,15 +303,9 @@ class DocumentOptions:
 
             attr_es_name = None
             if name in attrs:
-                # this field has a right-side value, which can be field
-                # instance on its own or wrapped with mapped_field()
                 attr_value = attrs[name]
                 if isinstance(attr_value, _FieldMetadataDict):
-                    # the mapped_field() wrapper function was used so we need
-                    # to look for the field instance and also record any
-                    # dataclass-style defaults
                     if attr_value.get("exclude"):
-                        # skip this field
                         continue
                     attr_value = attrs[name].get("_field")
                     attr_es_name = attrs[name].get("_es_name")
@@ -461,48 +329,26 @@ class DocumentOptions:
             if name in attrs:
                 del attrs[name]
 
-        # store dataclass-style defaults for ObjectBase.__init__ to assign
         attrs["_defaults"] = field_defaults
 
-        # add all the mappings for meta fields
         for name in dir(meta):
             if isinstance(getattr(meta, name, None), MetaField):
                 params = getattr(meta, name)
                 self.mapping.meta(name, *params.args, **params.kwargs)
 
-        # document inheritance - include the fields from parents' mappings
         for b in bases:
             if hasattr(b, "_doc_type") and hasattr(b._doc_type, "mapping"):
                 self.mapping.update(b._doc_type.mapping, update_only=True)
 
     @property
     def name(self) -> str:
-        return self.mapping.properties.name
+        pass
 
 
 _FieldType = TypeVar("_FieldType")
 
 
 class Mapped(Generic[_FieldType]):
-    """Class that represents the type of a mapped field.
-
-    This class can be used as an optional wrapper on a field type to help type
-    checkers assign the correct type when the field is used as a class
-    attribute.
-
-    Consider the following definitions::
-
-        class MyDocument(Document):
-            first: str
-            second: M[str]
-
-        mydoc = MyDocument(first="1", second="2")
-
-    Type checkers have no trouble inferring the type of both ``mydoc.first``
-    and ``mydoc.second`` as ``str``, but while ``MyDocument.first`` will be
-    incorrectly typed as ``str``, ``MyDocument.second`` should be assigned the
-    correct ``InstrumentedField`` type.
-    """
 
     __slots__: Dict[str, Any] = {}
 
@@ -527,7 +373,6 @@ M = Mapped
 
 
 class _FieldMetadataDict(dict[str, Any]):
-    """This class is used to identify metadata returned by the `mapped_field()` function."""
 
     pass
 
@@ -575,9 +420,6 @@ def mapped_field(
 
 @dataclass_transform(field_specifiers=(mapped_field,))
 class InnerDoc(ObjectBase, metaclass=DocumentMeta):
-    """
-    Common class for inner documents like Object or Nested
-    """
 
     @classmethod
     def from_es(
@@ -591,9 +433,6 @@ class InnerDoc(ObjectBase, metaclass=DocumentMeta):
 
 
 class DocumentBase(ObjectBase):
-    """
-    Model-like class for persisting documents in elasticsearch.
-    """
 
     @classmethod
     def _matches(cls, hit: Dict[str, Any]) -> bool:
@@ -650,7 +489,6 @@ class DocumentBase(ObjectBase):
 
         meta = {"_" + k: self.meta[k] for k in DOC_META_FIELDS if k in self.meta}
 
-        # in case of to_dict include the index unlike save/update/delete
         index = self._get_index(required=False)
         if index is not None:
             meta["_index"] = index
@@ -662,39 +500,8 @@ class DocumentBase(ObjectBase):
     def _get_field_names(
         cls, for_esql: bool = False, nested_class: Optional[type[InnerDoc]] = None
     ) -> List[str]:
-        """Return the list of field names used by this document.
-        If the document has nested objects, their fields are reported using dot
-        notation. If the ``for_esql`` argument is set to ``True``, the list omits
-        nested fields, which are currently unsupported in ES|QL.
-        """
-        fields = []
-        class_ = nested_class or cls
-        for field_name in class_._doc_type.mapping:
-            field = class_._doc_type.mapping[field_name]
-            if isinstance(field, Object):
-                if for_esql and isinstance(field, Nested):
-                    # ES|QL does not recognize Nested fields at this time
-                    continue
-                sub_fields = cls._get_field_names(
-                    for_esql=for_esql, nested_class=field._doc_class
-                )
-                for sub_field in sub_fields:
-                    fields.append(f"{field_name}.{sub_field}")
-            else:
-                fields.append(field_name)
-        return fields
+        pass
 
     @classmethod
     def esql_from(cls) -> "ESQLBase":
-        """Return a base ES|QL query for instances of this document class.
-
-        The returned query is initialized with ``FROM`` and ``KEEP`` statements,
-        and can be completed as desired.
-        """
-        from ..esql import ESQL  # here to avoid circular imports
-
-        return (
-            ESQL.from_(cls)
-            .metadata("_id")
-            .keep("_id", *tuple(cls._get_field_names(for_esql=True)))
-        )
+        pass

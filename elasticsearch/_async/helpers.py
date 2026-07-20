@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import asyncio
 import logging
@@ -106,11 +90,7 @@ async def _chunk_actions(
         ]()
 
         async def get_items() -> None:
-            try:
-                async for item in actions:
-                    await sender.send(item)
-            finally:
-                await sender.send((BulkMeta.done, None))
+            pass
 
         async with create_task_group() as tg:
             tg.start_soon(get_items)
@@ -159,7 +139,6 @@ async def _process_bulk_chunk(
         ignore_status = (ignore_status,)
 
     try:
-        # send the actual request
         resp = await client.bulk(*args, operations=bulk_actions, **kwargs)  # type: ignore[arg-type]
     except ApiError as e:
         gen = _process_bulk_chunk_error(
@@ -333,15 +312,11 @@ async def async_streaming_bulk(
                 ):
                     if not ok:
                         action, info = info.popitem()
-                        # retry if retries enabled, we are not in the last attempt,
-                        # and status in retry_on_status (defaulting to 429)
                         if (
                             max_retries
                             and info["status"] in retry_on_status
                             and (attempt + 1) <= max_retries
                         ):
-                            # _process_bulk_chunk expects strings so we need to
-                            # re-serialize the data
                             to_retry.extend(map(serializer.dumps, data))
                             to_retry_data.append(data)
                         else:
@@ -350,14 +325,11 @@ async def async_streaming_bulk(
                         yield ok, info
 
             except ApiError as e:
-                # suppress any status in retry_on_status (429 by default)
-                # since we will retry them
                 if attempt == max_retries or e.status_code not in retry_on_status:
                     raise
             else:
                 if not to_retry:
                     break
-                # retry only subset of documents that didn't succeed
                 bulk_actions, bulk_data = to_retry, to_retry_data
 
 
@@ -399,15 +371,12 @@ async def async_bulk(
     """
     success, failed = 0, 0
 
-    # list of errors to be collected is not stats_only
     errors = []
 
-    # make streaming_bulk yield successful results so we can count them
     kwargs["yield_ok"] = True
     async for ok, item in async_streaming_bulk(
         client, actions, ignore_status=ignore_status, *args, **kwargs  # type: ignore[misc]
     ):
-        # go through request-response pairs and detect failures
         if not ok:
             if not stats_only:
                 errors.append(item)
@@ -477,8 +446,6 @@ async def async_scan(
         query["sort"] = "_doc"
 
     def pop_transport_kwargs(kw: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
-        # Grab options that should be propagated to every
-        # API call within this helper instead of just 'search()'
         transport_kwargs = {}
         for key in ("headers", "api_key", "http_auth", "basic_auth", "bearer_auth"):
             try:
@@ -495,8 +462,6 @@ async def async_scan(
     )
     client._client_meta = (("h", "s"),)
 
-    # Setting query={"from": ...} would make 'from' be used
-    # as a keyword argument instead of 'from_'. We handle that here.
     def normalize_from_keyword(kw: MutableMapping[str, Any]) -> None:
         if "from" in kw:
             kw["from_"] = kw.pop("from")
@@ -510,7 +475,6 @@ async def async_scan(
         search_kwargs["size"] = size
         resp = await client.search(**search_kwargs)
 
-    # Try the old deprecated way if we fail immediately on parameters.
     except TypeError:
         search_kwargs = kwargs.copy()
         search_kwargs["scroll"] = scroll
@@ -529,13 +493,11 @@ async def async_scan(
             for hit in resp["hits"]["hits"]:
                 yield hit
 
-            # Default to 0 if the value isn't included in the response
             shards_info: Dict[str, int] = resp["_shards"]
             shards_successful = shards_info.get("successful", 0)
             shards_skipped = shards_info.get("skipped", 0)
             shards_total = shards_info.get("total", 0)
 
-            # check if we have any errors
             if (shards_successful + shards_skipped) < shards_total:
                 shards_message = "Scroll request has only succeeded on %d (+%d skipped) shards out of %d."
                 logger.warning(
@@ -632,7 +594,6 @@ async def async_reindex(
 
     is_data_stream = False
     try:
-        # Verify if the target_index is data stream or index
         data_streams = await target_client.indices.get_data_stream(
             name=target_index, expand_wildcards="all"
         )
@@ -641,7 +602,6 @@ async def async_reindex(
             for data_stream in data_streams["data_streams"]
         )
     except (TransportError, KeyError, NotFoundError):
-        # If its not data stream, might be index
         pass
 
     if is_data_stream:

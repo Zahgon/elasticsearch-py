@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 from typing import Any, Dict, Literal, Mapping, Sequence, Union
 
@@ -27,11 +11,6 @@ PipeSeparatedFlags = str
 
 
 class BucketCorrelationFunction(AttrDict[Any]):
-    """
-    :arg count_correlation: (required) The configuration to calculate a
-        count correlation. This function is designed for determining the
-        correlation of a term value and a given metric.
-    """
 
     count_correlation: Union[
         "BucketCorrelationFunctionCountCorrelation", Dict[str, Any], DefaultType
@@ -51,10 +30,6 @@ class BucketCorrelationFunction(AttrDict[Any]):
 
 
 class BucketCorrelationFunctionCountCorrelation(AttrDict[Any]):
-    """
-    :arg indicator: (required) The indicator with which to correlate the
-        configured `bucket_path` values.
-    """
 
     indicator: Union[
         "BucketCorrelationFunctionCountCorrelationIndicator",
@@ -78,21 +53,6 @@ class BucketCorrelationFunctionCountCorrelation(AttrDict[Any]):
 
 
 class BucketCorrelationFunctionCountCorrelationIndicator(AttrDict[Any]):
-    """
-    :arg doc_count: (required) The total number of documents that
-        initially created the expectations. It’s required to be greater
-        than or equal to the sum of all values in the buckets_path as this
-        is the originating superset of data to which the term values are
-        correlated.
-    :arg expectations: (required) An array of numbers with which to
-        correlate the configured `bucket_path` values. The length of this
-        value must always equal the number of buckets returned by the
-        `bucket_path`.
-    :arg fractions: An array of fractions to use when averaging and
-        calculating variance. This should be used if the pre-calculated
-        data and the buckets_path have known gaps. The length of
-        fractions, if provided, must equal expectations.
-    """
 
     doc_count: Union[int, DefaultType]
     expectations: Union[Sequence[float], DefaultType]
@@ -116,14 +76,6 @@ class BucketCorrelationFunctionCountCorrelationIndicator(AttrDict[Any]):
 
 
 class ChiSquareHeuristic(AttrDict[Any]):
-    """
-    :arg background_is_superset: (required) Set to `false` if you defined
-        a custom background filter that represents a different set of
-        documents that you want to compare to.
-    :arg include_negatives: (required) Set to `false` to filter out the
-        terms that appear less often in the subset than in documents
-        outside the subset.
-    """
 
     background_is_superset: Union[bool, DefaultType]
     include_negatives: Union[bool, DefaultType]
@@ -143,39 +95,6 @@ class ChiSquareHeuristic(AttrDict[Any]):
 
 
 class ChunkingSettings(AttrDict[Any]):
-    """
-    :arg strategy: (required) The chunking strategy: `sentence`, `word`,
-        `none` or `recursive`.   * If `strategy` is set to `recursive`,
-        you must also specify:  - `max_chunk_size` - either `separators`
-        or`separator_group`  Learn more about different chunking
-        strategies in the linked documentation. Defaults to `sentence` if
-        omitted.
-    :arg max_chunk_size: (required) The maximum size of a chunk in words.
-        This value cannot be lower than `20` (for `sentence` strategy) or
-        `10` (for `word` strategy). This value should not exceed the
-        window size for the associated model. Defaults to `250` if
-        omitted.
-    :arg overlap: The number of overlapping words for chunks. It is
-        applicable only to a `word` chunking strategy. This value cannot
-        be higher than half the `max_chunk_size` value. Defaults to `100`
-        if omitted.
-    :arg sentence_overlap: The number of overlapping sentences for chunks.
-        It is applicable only for a `sentence` chunking strategy. It can
-        be either `1` or `0`. Defaults to `1` if omitted.
-    :arg separator_group: Only applicable to the `recursive` strategy and
-        required when using it.  Sets a predefined list of separators in
-        the saved chunking settings based on the selected text type.
-        Values can be `markdown` or `plaintext`.  Using this parameter is
-        an alternative to manually specifying a custom `separators` list.
-    :arg separators: Only applicable to the `recursive` strategy and
-        required when using it.  A list of strings used as possible split
-        points when chunking text.  Each string can be a plain string or a
-        regular expression (regex) pattern. The system tries each
-        separator in order to split the text, starting from the first item
-        in the list.  After splitting, it attempts to recombine smaller
-        pieces into larger chunks that stay within the `max_chunk_size`
-        limit, to reduce the total number of chunks generated.
-    """
 
     strategy: Union[str, DefaultType]
     max_chunk_size: Union[int, DefaultType]
@@ -211,19 +130,6 @@ class ChunkingSettings(AttrDict[Any]):
 
 
 class ClassificationInferenceOptions(AttrDict[Any]):
-    """
-    :arg num_top_classes: Specifies the number of top class predictions to
-        return. Defaults to 0.
-    :arg num_top_feature_importance_values: Specifies the maximum number
-        of feature importance values per document.
-    :arg prediction_field_type: Specifies the type of the predicted field
-        to write. Acceptable values are: string, number, boolean. When
-        boolean is provided 1.0 is transformed to true and 0.0 to false.
-    :arg results_field: The field that is added to incoming documents to
-        contain the inference prediction. Defaults to predicted_value.
-    :arg top_classes_results_field: Specifies the field to which the top
-        classes are written. Defaults to top_classes.
-    """
 
     num_top_classes: Union[int, DefaultType]
     num_top_feature_importance_values: Union[int, DefaultType]
@@ -257,20 +163,6 @@ class ClassificationInferenceOptions(AttrDict[Any]):
 
 
 class CommonTermsQuery(AttrDict[Any]):
-    """
-    :arg query: (required)
-    :arg analyzer:
-    :arg cutoff_frequency:
-    :arg high_freq_operator:
-    :arg low_freq_operator:
-    :arg minimum_should_match:
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     query: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -314,12 +206,6 @@ class CommonTermsQuery(AttrDict[Any]):
 
 
 class CoordsGeoBounds(AttrDict[Any]):
-    """
-    :arg top: (required)
-    :arg bottom: (required)
-    :arg left: (required)
-    :arg right: (required)
-    """
 
     top: Union[float, DefaultType]
     bottom: Union[float, DefaultType]
@@ -347,11 +233,6 @@ class CoordsGeoBounds(AttrDict[Any]):
 
 
 class CustomCategorizeTextAnalyzer(AttrDict[Any]):
-    """
-    :arg char_filter:
-    :arg tokenizer:
-    :arg filter:
-    """
 
     char_filter: Union[Sequence[str], DefaultType]
     tokenizer: Union[str, DefaultType]
@@ -375,42 +256,6 @@ class CustomCategorizeTextAnalyzer(AttrDict[Any]):
 
 
 class DenseVectorIndexOptions(AttrDict[Any]):
-    """
-    :arg type: (required) The type of kNN algorithm to use.
-    :arg confidence_interval: The confidence interval to use when
-        quantizing the vectors. Can be any value between and including
-        `0.90` and `1.0` or exactly `0`. When the value is `0`, this
-        indicates that dynamic quantiles should be calculated for
-        optimized quantization. When between `0.90` and `1.0`, this value
-        restricts the values used when calculating the quantization
-        thresholds.  For example, a value of `0.95` will only use the
-        middle `95%` of the values when calculating the quantization
-        thresholds (e.g. the highest and lowest `2.5%` of values will be
-        ignored).  Defaults to `1/(dims + 1)` for `int8` quantized vectors
-        and `0` for `int4` for dynamic quantile calculation.  Only
-        applicable to `int8_hnsw`, `int4_hnsw`, `int8_flat`, and
-        `int4_flat` index types.
-    :arg ef_construction: The number of candidates to track while
-        assembling the list of nearest neighbors for each new node.  Only
-        applicable to `hnsw`, `int8_hnsw`, `bbq_hnsw`, and `int4_hnsw`
-        index types. Defaults to `100` if omitted.
-    :arg m: The number of neighbors each node will be connected to in the
-        HNSW graph.  Only applicable to `hnsw`, `int8_hnsw`, `bbq_hnsw`,
-        and `int4_hnsw` index types. Defaults to `16` if omitted.
-    :arg rescore_vector: The rescore vector options. This is only
-        applicable to `bbq_disk`, `bbq_hnsw`, `int4_hnsw`, `int8_hnsw`,
-        `bbq_flat`, `int4_flat`, and `int8_flat` index types.
-    :arg on_disk_rescore: `true` if vector rescoring should be done on-
-        disk  Only applicable to `bbq_disk`, `bbq_hnsw`, `int4_hnsw`,
-        `int8_hnsw`
-    :arg flat_index_threshold: The segment document count threshold below
-        which HNSW graph construction is skipped in favor of brute-force
-        flat search. `-1` (default) defers to format defaults: `300` for
-        `bbq_hnsw`, `150` for `hnsw`, `int8_hnsw`, and `int4_hnsw`. `0`
-        always builds the graph. A positive value overrides the format
-        default.  Only applicable to `hnsw`, `int8_hnsw`, `int4_hnsw`, and
-        `bbq_hnsw` index types. Defaults to `-1` if omitted.
-    """
 
     type: Union[
         Literal[
@@ -480,15 +325,6 @@ class DenseVectorIndexOptions(AttrDict[Any]):
 
 
 class DenseVectorIndexOptionsRescoreVector(AttrDict[Any]):
-    """
-    :arg oversample: (required) The oversampling factor to use when
-        searching for the nearest neighbor. This is only applicable to the
-        quantized formats: `bbq_*`, `int4_*`, and `int8_*`. When provided,
-        `oversample * k` vectors will be gathered and then their scores
-        will be re-computed with the original vectors.  valid values are
-        between `1.0` and `10.0` (inclusive), or `0` exactly to disable
-        oversampling.
-    """
 
     oversample: Union[float, DefaultType]
 
@@ -501,11 +337,6 @@ class DenseVectorIndexOptionsRescoreVector(AttrDict[Any]):
 
 
 class Embedding(AttrDict[Any]):
-    """
-    :arg input: (required)
-    :arg inference_id:
-    :arg timeout:
-    """
 
     input: Union[
         str,
@@ -539,18 +370,12 @@ class Embedding(AttrDict[Any]):
 
 
 class EmptyObject(AttrDict[Any]):
-    """
-    For empty Class assignments
-    """
 
     def __init__(self, **kwargs: Any):
         super().__init__(kwargs)
 
 
 class EwmaModelSettings(AttrDict[Any]):
-    """
-    :arg alpha:
-    """
 
     alpha: Union[float, DefaultType]
 
@@ -561,10 +386,6 @@ class EwmaModelSettings(AttrDict[Any]):
 
 
 class ExtendedBounds(AttrDict[Any]):
-    """
-    :arg max: Maximum value for the bound.
-    :arg min: Minimum value for the bound.
-    """
 
     max: Any
     min: Any
@@ -578,15 +399,6 @@ class ExtendedBounds(AttrDict[Any]):
 
 
 class FieldAndFormat(AttrDict[Any]):
-    """
-    A reference to a field with formatting instructions on how to return
-    the value
-
-    :arg field: (required) A wildcard pattern. The request returns values
-        for field names matching this pattern.
-    :arg format: The format in which the values are returned.
-    :arg include_unmapped:
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     format: Union[str, DefaultType]
@@ -610,13 +422,6 @@ class FieldAndFormat(AttrDict[Any]):
 
 
 class FieldCollapse(AttrDict[Any]):
-    """
-    :arg field: (required) The field to collapse the result set on
-    :arg inner_hits: The number of inner hits and their sort order
-    :arg max_concurrent_group_searches: The number of concurrent requests
-        allowed to retrieve the inner_hits per group
-    :arg collapse:
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     inner_hits: Union[
@@ -648,12 +453,6 @@ class FieldCollapse(AttrDict[Any]):
 
 
 class FieldLookup(AttrDict[Any]):
-    """
-    :arg id: (required) `id` of the document.
-    :arg index: Index from which to retrieve the document.
-    :arg path: Name of the field.
-    :arg routing: Custom routing value.
-    """
 
     id: Union[str, DefaultType]
     index: Union[str, DefaultType]
@@ -681,15 +480,6 @@ class FieldLookup(AttrDict[Any]):
 
 
 class FieldSort(AttrDict[Any]):
-    """
-    :arg missing:
-    :arg mode:
-    :arg nested:
-    :arg order:
-    :arg unmapped_type:
-    :arg numeric_type:
-    :arg format:
-    """
 
     missing: Union[str, int, float, bool, DefaultType]
     mode: Union[Literal["min", "max", "sum", "avg", "median"], DefaultType]
@@ -839,11 +629,6 @@ class FieldSort(AttrDict[Any]):
 
 
 class FielddataFrequencyFilter(AttrDict[Any]):
-    """
-    :arg max: (required)
-    :arg min: (required)
-    :arg min_segment_size: (required)
-    """
 
     max: Union[float, DefaultType]
     min: Union[float, DefaultType]
@@ -867,13 +652,6 @@ class FielddataFrequencyFilter(AttrDict[Any]):
 
 
 class FrequentItemSetsField(AttrDict[Any]):
-    """
-    :arg field: (required)
-    :arg exclude: Values to exclude. Can be regular expression strings or
-        arrays of strings of exact terms.
-    :arg include: Values to include. Can be regular expression strings or
-        arrays of strings of exact terms.
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     exclude: Union[str, Sequence[str], DefaultType]
@@ -899,25 +677,6 @@ class FrequentItemSetsField(AttrDict[Any]):
 
 
 class FuzzyQuery(AttrDict[Any]):
-    """
-    :arg value: (required) Term you wish to find in the provided field.
-    :arg max_expansions: Maximum number of variations created. Defaults to
-        `50` if omitted.
-    :arg prefix_length: Number of beginning characters left unchanged when
-        creating expansions.
-    :arg rewrite: Number of beginning characters left unchanged when
-        creating expansions. Defaults to `constant_score` if omitted.
-    :arg transpositions: Indicates whether edits include transpositions of
-        two adjacent characters (for example `ab` to `ba`). Defaults to
-        `True` if omitted.
-    :arg fuzziness: Maximum edit distance allowed for matching.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     value: Union[str, float, bool, DefaultType]
     max_expansions: Union[int, DefaultType]
@@ -961,16 +720,6 @@ class FuzzyQuery(AttrDict[Any]):
 
 
 class GeoDistanceSort(AttrDict[Any]):
-    """
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg mode:
-    :arg distance_type:
-    :arg ignore_unmapped:
-    :arg order:
-    :arg unit:
-    :arg nested:
-    """
 
     _field: Union[str, "InstrumentedField", "DefaultType"]
     _value: Union[
@@ -1031,17 +780,6 @@ class GeoDistanceSort(AttrDict[Any]):
 
 
 class GeoGridQuery(AttrDict[Any]):
-    """
-    :arg geotile:
-    :arg geohash:
-    :arg geohex:
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     geotile: Union[str, DefaultType]
     geohash: Union[str, DefaultType]
@@ -1073,9 +811,6 @@ class GeoGridQuery(AttrDict[Any]):
 
 
 class GeoHashLocation(AttrDict[Any]):
-    """
-    :arg geohash: (required)
-    """
 
     geohash: Union[str, DefaultType]
 
@@ -1086,9 +821,6 @@ class GeoHashLocation(AttrDict[Any]):
 
 
 class GeoLinePoint(AttrDict[Any]):
-    """
-    :arg field: (required) The name of the geo_point field.
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
 
@@ -1104,10 +836,6 @@ class GeoLinePoint(AttrDict[Any]):
 
 
 class GeoLineSort(AttrDict[Any]):
-    """
-    :arg field: (required) The name of the numeric field to use as the
-        sort key for ordering the points.
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
 
@@ -1123,9 +851,6 @@ class GeoLineSort(AttrDict[Any]):
 
 
 class GeoPolygonPoints(AttrDict[Any]):
-    """
-    :arg points: (required)
-    """
 
     points: Union[
         Sequence[Union["LatLonGeoLocation", "GeoHashLocation", Sequence[float], str]],
@@ -1151,13 +876,6 @@ class GeoPolygonPoints(AttrDict[Any]):
 
 
 class GeoShapeFieldQuery(AttrDict[Any]):
-    """
-    :arg shape:
-    :arg indexed_shape: Query using an indexed shape retrieved from the
-        the specified document and path.
-    :arg relation: Spatial relation operator used to search a geo field.
-        Defaults to `intersects` if omitted.
-    """
 
     shape: Any
     indexed_shape: Union["FieldLookup", Dict[str, Any], DefaultType]
@@ -1185,11 +903,6 @@ class GeoShapeFieldQuery(AttrDict[Any]):
 
 
 class GoogleNormalizedDistanceHeuristic(AttrDict[Any]):
-    """
-    :arg background_is_superset: Set to `false` if you defined a custom
-        background filter that represents a different set of documents
-        that you want to compare to.
-    """
 
     background_is_superset: Union[bool, DefaultType]
 
@@ -1205,10 +918,6 @@ class GoogleNormalizedDistanceHeuristic(AttrDict[Any]):
 
 
 class HdrMethod(AttrDict[Any]):
-    """
-    :arg number_of_significant_value_digits: Specifies the resolution of
-        values for the histogram in number of significant digits.
-    """
 
     number_of_significant_value_digits: Union[int, DefaultType]
 
@@ -1226,75 +935,6 @@ class HdrMethod(AttrDict[Any]):
 
 
 class Highlight(AttrDict[Any]):
-    """
-    :arg fields: (required)
-    :arg encoder:
-    :arg type:
-    :arg boundary_chars: A string that contains each boundary character.
-        Defaults to `.,!? \t\n` if omitted.
-    :arg boundary_max_scan: How far to scan for boundary characters.
-        Defaults to `20` if omitted.
-    :arg boundary_scanner: Specifies how to break the highlighted
-        fragments: chars, sentence, or word. Only valid for the unified
-        and fvh highlighters. Defaults to `sentence` for the `unified`
-        highlighter. Defaults to `chars` for the `fvh` highlighter.
-    :arg boundary_scanner_locale: Controls which locale is used to search
-        for sentence and word boundaries. This parameter takes a form of a
-        language tag, for example: `"en-US"`, `"fr-FR"`, `"ja-JP"`.
-        Defaults to `Locale.ROOT` if omitted.
-    :arg force_source:
-    :arg fragmenter: Specifies how text should be broken up in highlight
-        snippets: `simple` or `span`. Only valid for the `plain`
-        highlighter. Defaults to `span` if omitted.
-    :arg fragment_size: The size of the highlighted fragment in
-        characters. Defaults to `100` if omitted.
-    :arg highlight_filter:
-    :arg highlight_query: Highlight matches for a query other than the
-        search query. This is especially useful if you use a rescore query
-        because those are not taken into account by highlighting by
-        default.
-    :arg max_fragment_length:
-    :arg max_analyzed_offset: If set to a non-negative value, highlighting
-        stops at this defined maximum limit. The rest of the text is not
-        processed, thus not highlighted and no error is returned The
-        `max_analyzed_offset` query setting does not override the
-        `index.highlight.max_analyzed_offset` setting, which prevails when
-        it’s set to lower value than the query setting.
-    :arg no_match_size: The amount of text you want to return from the
-        beginning of the field if there are no matching fragments to
-        highlight.
-    :arg number_of_fragments: The maximum number of fragments to return.
-        If the number of fragments is set to `0`, no fragments are
-        returned. Instead, the entire field contents are highlighted and
-        returned. This can be handy when you need to highlight short texts
-        such as a title or address, but fragmentation is not required. If
-        `number_of_fragments` is `0`, `fragment_size` is ignored. Defaults
-        to `5` if omitted.
-    :arg options:
-    :arg order: Sorts highlighted fragments by score when set to `score`.
-        By default, fragments will be output in the order they appear in
-        the field (order: `none`). Setting this option to `score` will
-        output the most relevant fragments first. Each highlighter applies
-        its own logic to compute relevancy scores. Defaults to `none` if
-        omitted.
-    :arg phrase_limit: Controls the number of matching phrases in a
-        document that are considered. Prevents the `fvh` highlighter from
-        analyzing too many phrases and consuming too much memory. When
-        using `matched_fields`, `phrase_limit` phrases per matched field
-        are considered. Raising the limit increases query time and
-        consumes more memory. Only supported by the `fvh` highlighter.
-        Defaults to `256` if omitted.
-    :arg post_tags: Use in conjunction with `pre_tags` to define the HTML
-        tags to use for the highlighted text. By default, highlighted text
-        is wrapped in `<em>` and `</em>` tags.
-    :arg pre_tags: Use in conjunction with `post_tags` to define the HTML
-        tags to use for the highlighted text. By default, highlighted text
-        is wrapped in `<em>` and `</em>` tags.
-    :arg require_field_match: By default, only fields that contains a
-        query match are highlighted. Set to `false` to highlight all
-        fields. Defaults to `True` if omitted.
-    :arg tags_schema: Set to `styled` to use the built-in tag schema.
-    """
 
     fields: Union[
         Mapping[Union[str, InstrumentedField], "HighlightField"],
@@ -1410,75 +1050,6 @@ class Highlight(AttrDict[Any]):
 
 
 class HighlightField(AttrDict[Any]):
-    """
-    :arg fragment_offset:
-    :arg matched_fields:
-    :arg type:
-    :arg boundary_chars: A string that contains each boundary character.
-        Defaults to `.,!? \t\n` if omitted.
-    :arg boundary_max_scan: How far to scan for boundary characters.
-        Defaults to `20` if omitted.
-    :arg boundary_scanner: Specifies how to break the highlighted
-        fragments: chars, sentence, or word. Only valid for the unified
-        and fvh highlighters. Defaults to `sentence` for the `unified`
-        highlighter. Defaults to `chars` for the `fvh` highlighter.
-    :arg boundary_scanner_locale: Controls which locale is used to search
-        for sentence and word boundaries. This parameter takes a form of a
-        language tag, for example: `"en-US"`, `"fr-FR"`, `"ja-JP"`.
-        Defaults to `Locale.ROOT` if omitted.
-    :arg force_source:
-    :arg fragmenter: Specifies how text should be broken up in highlight
-        snippets: `simple` or `span`. Only valid for the `plain`
-        highlighter. Defaults to `span` if omitted.
-    :arg fragment_size: The size of the highlighted fragment in
-        characters. Defaults to `100` if omitted.
-    :arg highlight_filter:
-    :arg highlight_query: Highlight matches for a query other than the
-        search query. This is especially useful if you use a rescore query
-        because those are not taken into account by highlighting by
-        default.
-    :arg max_fragment_length:
-    :arg max_analyzed_offset: If set to a non-negative value, highlighting
-        stops at this defined maximum limit. The rest of the text is not
-        processed, thus not highlighted and no error is returned The
-        `max_analyzed_offset` query setting does not override the
-        `index.highlight.max_analyzed_offset` setting, which prevails when
-        it’s set to lower value than the query setting.
-    :arg no_match_size: The amount of text you want to return from the
-        beginning of the field if there are no matching fragments to
-        highlight.
-    :arg number_of_fragments: The maximum number of fragments to return.
-        If the number of fragments is set to `0`, no fragments are
-        returned. Instead, the entire field contents are highlighted and
-        returned. This can be handy when you need to highlight short texts
-        such as a title or address, but fragmentation is not required. If
-        `number_of_fragments` is `0`, `fragment_size` is ignored. Defaults
-        to `5` if omitted.
-    :arg options:
-    :arg order: Sorts highlighted fragments by score when set to `score`.
-        By default, fragments will be output in the order they appear in
-        the field (order: `none`). Setting this option to `score` will
-        output the most relevant fragments first. Each highlighter applies
-        its own logic to compute relevancy scores. Defaults to `none` if
-        omitted.
-    :arg phrase_limit: Controls the number of matching phrases in a
-        document that are considered. Prevents the `fvh` highlighter from
-        analyzing too many phrases and consuming too much memory. When
-        using `matched_fields`, `phrase_limit` phrases per matched field
-        are considered. Raising the limit increases query time and
-        consumes more memory. Only supported by the `fvh` highlighter.
-        Defaults to `256` if omitted.
-    :arg post_tags: Use in conjunction with `pre_tags` to define the HTML
-        tags to use for the highlighted text. By default, highlighted text
-        is wrapped in `<em>` and `</em>` tags.
-    :arg pre_tags: Use in conjunction with `post_tags` to define the HTML
-        tags to use for the highlighted text. By default, highlighted text
-        is wrapped in `<em>` and `</em>` tags.
-    :arg require_field_match: By default, only fields that contains a
-        query match are highlighted. Set to `false` to highlight all
-        fields. Defaults to `True` if omitted.
-    :arg tags_schema: Set to `styled` to use the built-in tag schema.
-    """
 
     fragment_offset: Union[int, DefaultType]
     matched_fields: Union[
@@ -1592,10 +1163,6 @@ class HighlightField(AttrDict[Any]):
 
 
 class HoltLinearModelSettings(AttrDict[Any]):
-    """
-    :arg alpha:
-    :arg beta:
-    """
 
     alpha: Union[float, DefaultType]
     beta: Union[float, DefaultType]
@@ -1615,14 +1182,6 @@ class HoltLinearModelSettings(AttrDict[Any]):
 
 
 class HoltWintersModelSettings(AttrDict[Any]):
-    """
-    :arg alpha:
-    :arg beta:
-    :arg gamma:
-    :arg pad:
-    :arg period:
-    :arg type:
-    """
 
     alpha: Union[float, DefaultType]
     beta: Union[float, DefaultType]
@@ -1658,10 +1217,6 @@ class HoltWintersModelSettings(AttrDict[Any]):
 
 
 class InferenceConfigContainer(AttrDict[Any]):
-    """
-    :arg regression: Regression configuration for inference.
-    :arg classification: Classification configuration for inference.
-    """
 
     regression: Union["RegressionInferenceOptions", Dict[str, Any], DefaultType]
     classification: Union["ClassificationInferenceOptions", Dict[str, Any], DefaultType]
@@ -1685,13 +1240,6 @@ class InferenceConfigContainer(AttrDict[Any]):
 
 
 class InferenceString(AttrDict[Any]):
-    """
-    :arg type: (required) The type of data that the value represents.
-    :arg value: (required) String which may be raw text, or the string
-        representation of some other data such as an image in base64.
-    :arg format: The format of the data. If null, the default data format
-        for the given type is used.
-    """
 
     type: Union[Literal["text", "image"], DefaultType]
     value: Union[str, DefaultType]
@@ -1715,29 +1263,6 @@ class InferenceString(AttrDict[Any]):
 
 
 class InnerHits(AttrDict[Any]):
-    """
-    :arg name: The name for the particular inner hit definition in the
-        response. Useful when a search request contains multiple inner
-        hits.
-    :arg size: The maximum number of hits to return per `inner_hits`.
-        Defaults to `3` if omitted.
-    :arg from: Inner hit starting document offset.
-    :arg collapse:
-    :arg docvalue_fields:
-    :arg explain:
-    :arg highlight:
-    :arg ignore_unmapped:
-    :arg script_fields:
-    :arg seq_no_primary_term:
-    :arg field:
-    :arg fields:
-    :arg sort: How the inner hits should be sorted per `inner_hits`. By
-        default, inner hits are sorted by score.
-    :arg _source:
-    :arg stored_fields:
-    :arg track_scores:
-    :arg version:
-    """
 
     name: Union[str, DefaultType]
     size: Union[int, DefaultType]
@@ -1849,17 +1374,6 @@ class InnerHits(AttrDict[Any]):
 
 
 class IntervalsAllOf(AttrDict[Any]):
-    """
-    :arg intervals: (required) An array of rules to combine. All rules
-        must produce a match in a document for the overall source to
-        match.
-    :arg max_gaps: Maximum number of positions between the matching terms.
-        Intervals produced by the rules further apart than this are not
-        considered matches. Defaults to `-1` if omitted.
-    :arg ordered: If `true`, intervals produced by the rules should appear
-        in the order in which they are specified.
-    :arg filter: Rule used to filter returned intervals.
-    """
 
     intervals: Union[
         Sequence["IntervalsContainer"], Sequence[Dict[str, Any]], DefaultType
@@ -1891,10 +1405,6 @@ class IntervalsAllOf(AttrDict[Any]):
 
 
 class IntervalsAnyOf(AttrDict[Any]):
-    """
-    :arg intervals: (required) An array of rules to match.
-    :arg filter: Rule used to filter returned intervals.
-    """
 
     intervals: Union[
         Sequence["IntervalsContainer"], Sequence[Dict[str, Any]], DefaultType
@@ -1918,17 +1428,6 @@ class IntervalsAnyOf(AttrDict[Any]):
 
 
 class IntervalsContainer(AttrDict[Any]):
-    """
-    :arg all_of: Returns matches that span a combination of other rules.
-    :arg any_of: Returns intervals produced by any of its sub-rules.
-    :arg fuzzy: Matches analyzed text.
-    :arg match: Matches analyzed text.
-    :arg prefix: Matches terms that start with a specified set of
-        characters.
-    :arg range:
-    :arg regexp:
-    :arg wildcard: Matches terms using a wildcard pattern.
-    """
 
     all_of: Union["IntervalsAllOf", Dict[str, Any], DefaultType]
     any_of: Union["IntervalsAnyOf", Dict[str, Any], DefaultType]
@@ -1972,26 +1471,6 @@ class IntervalsContainer(AttrDict[Any]):
 
 
 class IntervalsFilter(AttrDict[Any]):
-    """
-    :arg after: Query used to return intervals that follow an interval
-        from the `filter` rule.
-    :arg before: Query used to return intervals that occur before an
-        interval from the `filter` rule.
-    :arg contained_by: Query used to return intervals contained by an
-        interval from the `filter` rule.
-    :arg containing: Query used to return intervals that contain an
-        interval from the `filter` rule.
-    :arg not_contained_by: Query used to return intervals that are **not**
-        contained by an interval from the `filter` rule.
-    :arg not_containing: Query used to return intervals that do **not**
-        contain an interval from the `filter` rule.
-    :arg not_overlapping: Query used to return intervals that do **not**
-        overlap with an interval from the `filter` rule.
-    :arg overlapping: Query used to return intervals that overlap with an
-        interval from the `filter` rule.
-    :arg script: Script used to return matching documents. This script
-        must return a boolean value: `true` or `false`.
-    """
 
     after: Union["IntervalsContainer", Dict[str, Any], DefaultType]
     before: Union["IntervalsContainer", Dict[str, Any], DefaultType]
@@ -2047,21 +1526,6 @@ class IntervalsFilter(AttrDict[Any]):
 
 
 class IntervalsFuzzy(AttrDict[Any]):
-    """
-    :arg term: (required) The term to match.
-    :arg analyzer: Analyzer used to normalize the term.
-    :arg fuzziness: Maximum edit distance allowed for matching. Defaults
-        to `auto` if omitted.
-    :arg prefix_length: Number of beginning characters left unchanged when
-        creating expansions.
-    :arg transpositions: Indicates whether edits include transpositions of
-        two adjacent characters (for example, `ab` to `ba`). Defaults to
-        `True` if omitted.
-    :arg use_field: If specified, match intervals from this field rather
-        than the top-level field. The `term` is normalized using the
-        search analyzer from this field, unless `analyzer` is specified
-        separately.
-    """
 
     term: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2097,20 +1561,6 @@ class IntervalsFuzzy(AttrDict[Any]):
 
 
 class IntervalsMatch(AttrDict[Any]):
-    """
-    :arg query: (required) Text you wish to find in the provided field.
-    :arg analyzer: Analyzer used to analyze terms in the query.
-    :arg max_gaps: Maximum number of positions between the matching terms.
-        Terms further apart than this are not considered matches. Defaults
-        to `-1` if omitted.
-    :arg ordered: If `true`, matching terms must appear in their specified
-        order.
-    :arg use_field: If specified, match intervals from this field rather
-        than the top-level field. The `term` is normalized using the
-        search analyzer from this field, unless `analyzer` is specified
-        separately.
-    :arg filter: An optional interval filter.
-    """
 
     query: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2146,15 +1596,6 @@ class IntervalsMatch(AttrDict[Any]):
 
 
 class IntervalsPrefix(AttrDict[Any]):
-    """
-    :arg prefix: (required) Beginning characters of terms you wish to find
-        in the top-level field.
-    :arg analyzer: Analyzer used to analyze the `prefix`.
-    :arg use_field: If specified, match intervals from this field rather
-        than the top-level field. The `prefix` is normalized using the
-        search analyzer from this field, unless `analyzer` is specified
-        separately.
-    """
 
     prefix: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2178,24 +1619,6 @@ class IntervalsPrefix(AttrDict[Any]):
 
 
 class IntervalsQuery(AttrDict[Any]):
-    """
-    :arg all_of: Returns matches that span a combination of other rules.
-    :arg any_of: Returns intervals produced by any of its sub-rules.
-    :arg fuzzy: Matches terms that are similar to the provided term,
-        within an edit distance defined by `fuzziness`.
-    :arg match: Matches analyzed text.
-    :arg prefix: Matches terms that start with a specified set of
-        characters.
-    :arg range:
-    :arg regexp:
-    :arg wildcard: Matches terms using a wildcard pattern.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     all_of: Union["IntervalsAllOf", Dict[str, Any], DefaultType]
     any_of: Union["IntervalsAnyOf", Dict[str, Any], DefaultType]
@@ -2247,17 +1670,6 @@ class IntervalsQuery(AttrDict[Any]):
 
 
 class IntervalsRange(AttrDict[Any]):
-    """
-    :arg analyzer: Analyzer used to analyze the `prefix`.
-    :arg gte: Lower term, either gte or gt must be provided.
-    :arg gt: Lower term, either gte or gt must be provided.
-    :arg lte: Upper term, either lte or lt must be provided.
-    :arg lt: Upper term, either lte or lt must be provided.
-    :arg use_field: If specified, match intervals from this field rather
-        than the top-level field. The `prefix` is normalized using the
-        search analyzer from this field, unless `analyzer` is specified
-        separately.
-    """
 
     analyzer: Union[str, DefaultType]
     gte: Union[str, DefaultType]
@@ -2293,14 +1705,6 @@ class IntervalsRange(AttrDict[Any]):
 
 
 class IntervalsRegexp(AttrDict[Any]):
-    """
-    :arg pattern: (required) Regex pattern.
-    :arg analyzer: Analyzer used to analyze the `prefix`.
-    :arg use_field: If specified, match intervals from this field rather
-        than the top-level field. The `prefix` is normalized using the
-        search analyzer from this field, unless `analyzer` is specified
-        separately.
-    """
 
     pattern: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2324,15 +1728,6 @@ class IntervalsRegexp(AttrDict[Any]):
 
 
 class IntervalsWildcard(AttrDict[Any]):
-    """
-    :arg pattern: (required) Wildcard pattern used to find matching terms.
-    :arg analyzer: Analyzer used to analyze the `pattern`. Defaults to the
-        top-level field's analyzer.
-    :arg use_field: If specified, match intervals from this field rather
-        than the top-level field. The `pattern` is normalized using the
-        search analyzer from this field, unless `analyzer` is specified
-        separately.
-    """
 
     pattern: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2356,11 +1751,6 @@ class IntervalsWildcard(AttrDict[Any]):
 
 
 class IpRangeAggregationRange(AttrDict[Any]):
-    """
-    :arg from: Start of the range.
-    :arg mask: IP range defined as a CIDR mask.
-    :arg to: End of the range.
-    """
 
     from_: Union[str, None, DefaultType]
     mask: Union[str, DefaultType]
@@ -2384,10 +1774,6 @@ class IpRangeAggregationRange(AttrDict[Any]):
 
 
 class LatLonGeoLocation(AttrDict[Any]):
-    """
-    :arg lat: (required) Latitude
-    :arg lon: (required) Longitude
-    """
 
     lat: Union[float, DefaultType]
     lon: Union[float, DefaultType]
@@ -2407,16 +1793,6 @@ class LatLonGeoLocation(AttrDict[Any]):
 
 
 class LikeDocument(AttrDict[Any]):
-    """
-    :arg doc: A document not present in the index.
-    :arg fields:
-    :arg _id: ID of a document.
-    :arg _index: Index of a document.
-    :arg per_field_analyzer: Overrides the default analyzer.
-    :arg routing:
-    :arg version:
-    :arg version_type:  Defaults to `'internal'` if omitted.
-    """
 
     doc: Any
     fields: Union[Sequence[Union[str, InstrumentedField]], DefaultType]
@@ -2464,13 +1840,6 @@ class LikeDocument(AttrDict[Any]):
 
 
 class LookupQueryVectorBuilder(AttrDict[Any]):
-    """
-    :arg id: (required) The ID of the document to fetch the vector from
-    :arg index: (required) The name of the index to fetch the document
-        from
-    :arg path: (required) The name of the field containing the vector
-    :arg routing: The routing value to use when fetching the document
-    """
 
     id: Union[str, DefaultType]
     index: Union[str, DefaultType]
@@ -2498,40 +1867,6 @@ class LookupQueryVectorBuilder(AttrDict[Any]):
 
 
 class MatchBoolPrefixQuery(AttrDict[Any]):
-    """
-    :arg query: (required) Terms you wish to find in the provided field.
-        The last term is used in a prefix query.
-    :arg analyzer: Analyzer used to convert the text in the query value
-        into tokens.
-    :arg fuzziness: Maximum edit distance allowed for matching. Can be
-        applied to the term subqueries constructed for all terms but the
-        final term.
-    :arg fuzzy_rewrite: Method used to rewrite the query. Can be applied
-        to the term subqueries constructed for all terms but the final
-        term.
-    :arg fuzzy_transpositions: If `true`, edits for fuzzy matching include
-        transpositions of two adjacent characters (for example, `ab` to
-        `ba`). Can be applied to the term subqueries constructed for all
-        terms but the final term. Defaults to `True` if omitted.
-    :arg max_expansions: Maximum number of terms to which the query will
-        expand. Can be applied to the term subqueries constructed for all
-        terms but the final term. Defaults to `50` if omitted.
-    :arg minimum_should_match: Minimum number of clauses that must match
-        for a document to be returned. Applied to the constructed bool
-        query.
-    :arg operator: Boolean logic used to interpret text in the query
-        value. Applied to the constructed bool query. Defaults to `'or'`
-        if omitted.
-    :arg prefix_length: Number of beginning characters left unchanged for
-        fuzzy matching. Can be applied to the term subqueries constructed
-        for all terms but the final term.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     query: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2587,25 +1922,6 @@ class MatchBoolPrefixQuery(AttrDict[Any]):
 
 
 class MatchPhrasePrefixQuery(AttrDict[Any]):
-    """
-    :arg query: (required) Text you wish to find in the provided field.
-    :arg analyzer: Analyzer used to convert text in the query value into
-        tokens.
-    :arg max_expansions: Maximum number of terms to which the last
-        provided term of the query value will expand. Defaults to `50` if
-        omitted.
-    :arg slop: Maximum number of positions allowed between matching
-        tokens.
-    :arg zero_terms_query: Indicates whether no documents are returned if
-        the analyzer removes all tokens, such as when using a `stop`
-        filter. Defaults to `none` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     query: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2645,23 +1961,6 @@ class MatchPhrasePrefixQuery(AttrDict[Any]):
 
 
 class MatchPhraseQuery(AttrDict[Any]):
-    """
-    :arg query: (required) Query terms that are analyzed and turned into a
-        phrase query.
-    :arg analyzer: Analyzer used to convert the text in the query value
-        into tokens.
-    :arg slop: Maximum number of positions allowed between matching
-        tokens.
-    :arg zero_terms_query: Indicates whether no documents are returned if
-        the `analyzer` removes all tokens, such as when using a `stop`
-        filter. Defaults to `'none'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     query: Union[str, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2697,40 +1996,6 @@ class MatchPhraseQuery(AttrDict[Any]):
 
 
 class MatchQuery(AttrDict[Any]):
-    """
-    :arg query: (required) Text, number, boolean value or date you wish to
-        find in the provided field.
-    :arg analyzer: Analyzer used to convert the text in the query value
-        into tokens.
-    :arg auto_generate_synonyms_phrase_query: If `true`, match phrase
-        queries are automatically created for multi-term synonyms.
-        Defaults to `True` if omitted.
-    :arg cutoff_frequency:
-    :arg fuzziness: Maximum edit distance allowed for matching.
-    :arg fuzzy_rewrite: Method used to rewrite the query.
-    :arg fuzzy_transpositions: If `true`, edits for fuzzy matching include
-        transpositions of two adjacent characters (for example, `ab` to
-        `ba`). Defaults to `True` if omitted.
-    :arg lenient: If `true`, format-based errors, such as providing a text
-        query value for a numeric field, are ignored.
-    :arg max_expansions: Maximum number of terms to which the query will
-        expand. Defaults to `50` if omitted.
-    :arg minimum_should_match: Minimum number of clauses that must match
-        for a document to be returned.
-    :arg operator: Boolean logic used to interpret text in the query
-        value. Defaults to `'or'` if omitted.
-    :arg prefix_length: Number of beginning characters left unchanged for
-        fuzzy matching.
-    :arg zero_terms_query: Indicates whether no documents are returned if
-        the `analyzer` removes all tokens, such as when using a `stop`
-        filter. Defaults to `'none'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     query: Union[str, float, bool, DefaultType]
     analyzer: Union[str, DefaultType]
@@ -2804,14 +2069,6 @@ class MatchQuery(AttrDict[Any]):
 
 
 class MultiTermLookup(AttrDict[Any]):
-    """
-    :arg field: A field from which to retrieve terms. It is required if
-        `script` is not provided.
-    :arg script: A script to calculate terms to aggregate on. It is
-        required if `field` is not provided.
-    :arg missing: The value to apply to documents that do not have a
-        value. By default, documents without a value are ignored.
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     script: Union["Script", Dict[str, Any], DefaultType]
@@ -2835,14 +2092,6 @@ class MultiTermLookup(AttrDict[Any]):
 
 
 class MutualInformationHeuristic(AttrDict[Any]):
-    """
-    :arg background_is_superset: Set to `false` if you defined a custom
-        background filter that represents a different set of documents
-        that you want to compare to.
-    :arg include_negatives: Set to `false` to filter out the terms that
-        appear less often in the subset than in documents outside the
-        subset.
-    """
 
     background_is_superset: Union[bool, DefaultType]
     include_negatives: Union[bool, DefaultType]
@@ -2862,12 +2111,6 @@ class MutualInformationHeuristic(AttrDict[Any]):
 
 
 class NestedSortValue(AttrDict[Any]):
-    """
-    :arg path: (required)
-    :arg filter:
-    :arg max_children:
-    :arg nested:
-    """
 
     path: Union[str, InstrumentedField, DefaultType]
     filter: Union[Query, DefaultType]
@@ -2895,9 +2138,6 @@ class NestedSortValue(AttrDict[Any]):
 
 
 class NumericFielddata(AttrDict[Any]):
-    """
-    :arg format: (required)
-    """
 
     format: Union[Literal["array", "disabled"], DefaultType]
 
@@ -2913,12 +2153,6 @@ class NumericFielddata(AttrDict[Any]):
 
 
 class PValueHeuristic(AttrDict[Any]):
-    """
-    :arg background_is_superset:
-    :arg normalize_above: Should the results be normalized when above the
-        given value. Allows for consistent significance results at various
-        scales. Note: `0` is a special value which means no normalization
-    """
 
     background_is_superset: Union[bool, DefaultType]
     normalize_above: Union[int, DefaultType]
@@ -2942,10 +2176,6 @@ class PercentageScoreHeuristic(AttrDict[Any]):
 
 
 class PinnedDoc(AttrDict[Any]):
-    """
-    :arg _id: (required) The unique document ID.
-    :arg _index: The index that contains the document.
-    """
 
     _id: Union[str, DefaultType]
     _index: Union[str, DefaultType]
@@ -2965,21 +2195,6 @@ class PinnedDoc(AttrDict[Any]):
 
 
 class PrefixQuery(AttrDict[Any]):
-    """
-    :arg value: (required) Beginning characters of terms you wish to find
-        in the provided field.
-    :arg rewrite: Method used to rewrite the query.
-    :arg case_insensitive: Allows ASCII case insensitive matching of the
-        value with the indexed field values when set to `true`. Default is
-        `false` which means the case sensitivity of matching depends on
-        the underlying field’s mapping.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     value: Union[str, DefaultType]
     rewrite: Union[str, DefaultType]
@@ -3011,12 +2226,6 @@ class PrefixQuery(AttrDict[Any]):
 
 
 class QueryVectorBuilder(AttrDict[Any]):
-    """
-    :arg embedding:
-    :arg text_embedding:
-    :arg lookup: Lookup a vector from an existing document. Must reference
-        a dense_vector field and a single value.
-    """
 
     embedding: Union["Embedding", Dict[str, Any], DefaultType]
     text_embedding: Union["TextEmbedding", Dict[str, Any], DefaultType]
@@ -3046,9 +2255,6 @@ class RankFeatureFunctionLinear(AttrDict[Any]):
 
 
 class RankFeatureFunctionLogarithm(AttrDict[Any]):
-    """
-    :arg scaling_factor: (required) Configurable scaling factor.
-    """
 
     scaling_factor: Union[float, DefaultType]
 
@@ -3061,10 +2267,6 @@ class RankFeatureFunctionLogarithm(AttrDict[Any]):
 
 
 class RankFeatureFunctionSaturation(AttrDict[Any]):
-    """
-    :arg pivot: Configurable pivot value so that the result will be less
-        than 0.5.
-    """
 
     pivot: Union[float, DefaultType]
 
@@ -3075,11 +2277,6 @@ class RankFeatureFunctionSaturation(AttrDict[Any]):
 
 
 class RankFeatureFunctionSigmoid(AttrDict[Any]):
-    """
-    :arg pivot: (required) Configurable pivot value so that the result
-        will be less than 0.5.
-    :arg exponent: (required) Configurable Exponent.
-    """
 
     pivot: Union[float, DefaultType]
     exponent: Union[float, DefaultType]
@@ -3099,24 +2296,6 @@ class RankFeatureFunctionSigmoid(AttrDict[Any]):
 
 
 class RegexpQuery(AttrDict[Any]):
-    """
-    :arg value: (required) Regular expression for terms you wish to find
-        in the provided field.
-    :arg case_insensitive: Allows case insensitive matching of the regular
-        expression value with the indexed field values when set to `true`.
-        When `false`, case sensitivity of matching depends on the
-        underlying field’s mapping.
-    :arg flags: Enables optional operators for the regular expression.
-    :arg max_determinized_states: Maximum number of automaton states
-        required for the query. Defaults to `10000` if omitted.
-    :arg rewrite: Method used to rewrite the query.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     value: Union[str, DefaultType]
     case_insensitive: Union[bool, DefaultType]
@@ -3156,12 +2335,6 @@ class RegexpQuery(AttrDict[Any]):
 
 
 class RegressionInferenceOptions(AttrDict[Any]):
-    """
-    :arg results_field: The field that is added to incoming documents to
-        contain the inference prediction. Defaults to predicted_value.
-    :arg num_top_feature_importance_values: Specifies the maximum number
-        of feature importance values per document.
-    """
 
     results_field: Union[str, InstrumentedField, DefaultType]
     num_top_feature_importance_values: Union[int, DefaultType]
@@ -3183,10 +2356,6 @@ class RegressionInferenceOptions(AttrDict[Any]):
 
 
 class RescoreVector(AttrDict[Any]):
-    """
-    :arg oversample: (required) Applies the specified oversample factor to
-        k on the approximate kNN search
-    """
 
     oversample: Union[float, DefaultType]
 
@@ -3199,9 +2368,6 @@ class RescoreVector(AttrDict[Any]):
 
 
 class ScoreSort(AttrDict[Any]):
-    """
-    :arg order:
-    """
 
     order: Union[Literal["asc", "desc"], DefaultType]
 
@@ -3217,16 +2383,6 @@ class ScoreSort(AttrDict[Any]):
 
 
 class Script(AttrDict[Any]):
-    """
-    :arg source: The script source.
-    :arg id: The `id` for a stored script.
-    :arg params: Specifies any named parameters that are passed into the
-        script as variables. Use parameters instead of hard-coded values
-        to decrease compile time.
-    :arg lang: Specifies the language the script is written in. Defaults
-        to `painless` if omitted.
-    :arg options:
-    """
 
     source: Union[str, Dict[str, Any], DefaultType]
     id: Union[str, DefaultType]
@@ -3260,10 +2416,6 @@ class Script(AttrDict[Any]):
 
 
 class ScriptField(AttrDict[Any]):
-    """
-    :arg script: (required)
-    :arg ignore_failure:
-    """
 
     script: Union["Script", Dict[str, Any], DefaultType]
     ignore_failure: Union[bool, DefaultType]
@@ -3283,13 +2435,6 @@ class ScriptField(AttrDict[Any]):
 
 
 class ScriptSort(AttrDict[Any]):
-    """
-    :arg script: (required)
-    :arg order:
-    :arg type:
-    :arg mode:
-    :arg nested:
-    """
 
     script: Union["Script", Dict[str, Any], DefaultType]
     order: Union[Literal["asc", "desc"], DefaultType]
@@ -3323,9 +2468,6 @@ class ScriptSort(AttrDict[Any]):
 
 
 class ScriptedHeuristic(AttrDict[Any]):
-    """
-    :arg script: (required)
-    """
 
     script: Union["Script", Dict[str, Any], DefaultType]
 
@@ -3341,10 +2483,6 @@ class ScriptedHeuristic(AttrDict[Any]):
 
 
 class SemanticTextIndexOptions(AttrDict[Any]):
-    """
-    :arg dense_vector:
-    :arg sparse_vector:
-    """
 
     dense_vector: Union["DenseVectorIndexOptions", Dict[str, Any], DefaultType]
     sparse_vector: Union["SparseVectorIndexOptions", Dict[str, Any], DefaultType]
@@ -3368,13 +2506,6 @@ class SemanticTextIndexOptions(AttrDict[Any]):
 
 
 class ShapeFieldQuery(AttrDict[Any]):
-    """
-    :arg indexed_shape: Queries using a pre-indexed shape.
-    :arg relation: Spatial relation between the query shape and the
-        document shape.
-    :arg shape: Queries using an inline shape definition in GeoJSON or
-        Well Known Text (WKT) format.
-    """
 
     indexed_shape: Union["FieldLookup", Dict[str, Any], DefaultType]
     relation: Union[
@@ -3402,14 +2533,6 @@ class ShapeFieldQuery(AttrDict[Any]):
 
 
 class SortOptions(AttrDict[Any]):
-    """
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg _score:
-    :arg _doc:
-    :arg _geo_distance:
-    :arg _script:
-    """
 
     _field: Union[str, "InstrumentedField", "DefaultType"]
     _value: Union["FieldSort", Dict[str, Any], "DefaultType"]
@@ -3444,14 +2567,6 @@ class SortOptions(AttrDict[Any]):
 
 
 class SourceFilter(AttrDict[Any]):
-    """
-    :arg exclude_vectors: If `true`, vector fields are excluded from the
-        returned source.  This option takes precedence over `includes`:
-        any vector field will remain excluded even if it matches an
-        `includes` rule.
-    :arg excludes: A list of fields to exclude from the returned source.
-    :arg includes: A list of fields to include in the returned source.
-    """
 
     exclude_vectors: Union[bool, DefaultType]
     excludes: Union[
@@ -3491,18 +2606,6 @@ class SourceFilter(AttrDict[Any]):
 
 
 class SpanContainingQuery(AttrDict[Any]):
-    """
-    :arg big: (required) Can be any span query. Matching spans from `big`
-        that contain matches from `little` are returned.
-    :arg little: (required) Can be any span query. Matching spans from
-        `big` that contain matches from `little` are returned.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     big: Union["SpanQuery", Dict[str, Any], DefaultType]
     little: Union["SpanQuery", Dict[str, Any], DefaultType]
@@ -3530,16 +2633,6 @@ class SpanContainingQuery(AttrDict[Any]):
 
 
 class SpanFieldMaskingQuery(AttrDict[Any]):
-    """
-    :arg field: (required)
-    :arg query: (required)
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     query: Union["SpanQuery", Dict[str, Any], DefaultType]
@@ -3567,17 +2660,6 @@ class SpanFieldMaskingQuery(AttrDict[Any]):
 
 
 class SpanFirstQuery(AttrDict[Any]):
-    """
-    :arg end: (required) Controls the maximum end position permitted in a
-        match.
-    :arg match: (required) Can be any other span type query.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     end: Union[int, DefaultType]
     match: Union["SpanQuery", Dict[str, Any], DefaultType]
@@ -3605,16 +2687,6 @@ class SpanFirstQuery(AttrDict[Any]):
 
 
 class SpanMultiTermQuery(AttrDict[Any]):
-    """
-    :arg match: (required) Should be a multi term query (one of
-        `wildcard`, `fuzzy`, `prefix`, `range`, or `regexp` query).
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     match: Union[Query, DefaultType]
     boost: Union[float, DefaultType]
@@ -3638,18 +2710,6 @@ class SpanMultiTermQuery(AttrDict[Any]):
 
 
 class SpanNearQuery(AttrDict[Any]):
-    """
-    :arg clauses: (required) Array of one or more other span type queries.
-    :arg in_order: Controls whether matches are required to be in-order.
-    :arg slop: Controls the maximum number of intervening unmatched
-        positions permitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     clauses: Union[Sequence["SpanQuery"], Sequence[Dict[str, Any]], DefaultType]
     in_order: Union[bool, DefaultType]
@@ -3683,24 +2743,6 @@ class SpanNearQuery(AttrDict[Any]):
 
 
 class SpanNotQuery(AttrDict[Any]):
-    """
-    :arg exclude: (required) Span query whose matches must not overlap
-        those returned.
-    :arg include: (required) Span query whose matches are filtered.
-    :arg dist: The number of tokens from within the include span that
-        can’t have overlap with the exclude span. Equivalent to setting
-        both `pre` and `post`.
-    :arg post: The number of tokens after the include span that can’t have
-        overlap with the exclude span.
-    :arg pre: The number of tokens before the include span that can’t have
-        overlap with the exclude span.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     exclude: Union["SpanQuery", Dict[str, Any], DefaultType]
     include: Union["SpanQuery", Dict[str, Any], DefaultType]
@@ -3740,15 +2782,6 @@ class SpanNotQuery(AttrDict[Any]):
 
 
 class SpanOrQuery(AttrDict[Any]):
-    """
-    :arg clauses: (required) Array of one or more other span type queries.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     clauses: Union[Sequence["SpanQuery"], Sequence[Dict[str, Any]], DefaultType]
     boost: Union[float, DefaultType]
@@ -3774,29 +2807,6 @@ class SpanOrQuery(AttrDict[Any]):
 
 
 class SpanQuery(AttrDict[Any]):
-    """
-    :arg span_containing: Accepts a list of span queries, but only returns
-        those spans which also match a second span query.
-    :arg span_field_masking: Allows queries like `span_near` or `span_or`
-        across different fields.
-    :arg span_first: Accepts another span query whose matches must appear
-        within the first N positions of the field.
-    :arg span_gap:
-    :arg span_multi: Wraps a `term`, `range`, `prefix`, `wildcard`,
-        `regexp`, or `fuzzy` query.
-    :arg span_near: Accepts multiple span queries whose matches must be
-        within the specified distance of each other, and possibly in the
-        same order.
-    :arg span_not: Wraps another span query, and excludes any documents
-        which match that query.
-    :arg span_or: Combines multiple span queries and returns documents
-        which match any of the specified queries.
-    :arg span_term: The equivalent of the `term` query but for use with
-        other span queries.
-    :arg span_within: The result from a single span query is returned as
-        long is its span falls within the spans returned by a list of
-        other span queries.
-    """
 
     span_containing: Union["SpanContainingQuery", Dict[str, Any], DefaultType]
     span_field_masking: Union["SpanFieldMaskingQuery", Dict[str, Any], DefaultType]
@@ -3862,15 +2872,6 @@ class SpanQuery(AttrDict[Any]):
 
 
 class SpanTermQuery(AttrDict[Any]):
-    """
-    :arg value: (required)
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     value: Union[int, float, str, bool, None, DefaultType]
     boost: Union[float, DefaultType]
@@ -3894,18 +2895,6 @@ class SpanTermQuery(AttrDict[Any]):
 
 
 class SpanWithinQuery(AttrDict[Any]):
-    """
-    :arg big: (required) Can be any span query. Matching spans from
-        `little` that are enclosed within `big` are returned.
-    :arg little: (required) Can be any span query. Matching spans from
-        `little` that are enclosed within `big` are returned.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     big: Union["SpanQuery", Dict[str, Any], DefaultType]
     little: Union["SpanQuery", Dict[str, Any], DefaultType]
@@ -3933,17 +2922,6 @@ class SpanWithinQuery(AttrDict[Any]):
 
 
 class SparseVectorIndexOptions(AttrDict[Any]):
-    """
-    :arg prune: Whether to perform pruning, omitting the non-significant
-        tokens from the query to improve query performance. If prune is
-        true but the pruning_config is not specified, pruning will occur
-        but default values will be used. Default: false
-    :arg pruning_config: Optional pruning configuration. If enabled, this
-        will omit non-significant tokens from the query in order to
-        improve query performance. This is only used if prune is set to
-        true. If prune is set to true but pruning_config is not specified,
-        default values will be used.
-    """
 
     prune: Union[bool, DefaultType]
     pruning_config: Union["TokenPruningConfig", Dict[str, Any], DefaultType]
@@ -3965,12 +2943,6 @@ class SparseVectorIndexOptions(AttrDict[Any]):
 
 
 class SuggestContext(AttrDict[Any]):
-    """
-    :arg name: (required)
-    :arg type: (required)
-    :arg path:
-    :arg precision:
-    """
 
     name: Union[str, DefaultType]
     type: Union[str, DefaultType]
@@ -3998,17 +2970,6 @@ class SuggestContext(AttrDict[Any]):
 
 
 class TDigest(AttrDict[Any]):
-    """
-    :arg compression: Limits the maximum number of nodes used by the
-        underlying TDigest algorithm to `20 * compression`, enabling
-        control of memory usage and approximation error.
-    :arg execution_hint: The default implementation of TDigest is
-        optimized for performance, scaling to millions or even billions of
-        sample values while maintaining acceptable accuracy levels (close
-        to 1% relative error for millions of samples in some cases). To
-        use an implementation optimized for accuracy, set this parameter
-        to high_accuracy instead. Defaults to `default` if omitted.
-    """
 
     compression: Union[int, DefaultType]
     execution_hint: Union[Literal["default", "high_accuracy"], DefaultType]
@@ -4030,19 +2991,6 @@ class TDigest(AttrDict[Any]):
 
 
 class TermQuery(AttrDict[Any]):
-    """
-    :arg value: (required) Term you wish to find in the provided field.
-    :arg case_insensitive: Allows ASCII case insensitive matching of the
-        value with the indexed field values when set to `true`. When
-        `false`, the case sensitivity of matching depends on the
-        underlying field’s mapping.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     value: Union[int, float, str, bool, None, DefaultType]
     case_insensitive: Union[bool, DefaultType]
@@ -4070,12 +3018,6 @@ class TermQuery(AttrDict[Any]):
 
 
 class TermsLookup(AttrDict[Any]):
-    """
-    :arg index: (required)
-    :arg id: (required)
-    :arg path: (required)
-    :arg routing:
-    """
 
     index: Union[str, DefaultType]
     id: Union[str, DefaultType]
@@ -4103,10 +3045,6 @@ class TermsLookup(AttrDict[Any]):
 
 
 class TermsPartition(AttrDict[Any]):
-    """
-    :arg num_partitions: (required) The number of partitions.
-    :arg partition: (required) The partition number for this request.
-    """
 
     num_partitions: Union[int, DefaultType]
     partition: Union[int, DefaultType]
@@ -4126,22 +3064,6 @@ class TermsPartition(AttrDict[Any]):
 
 
 class TermsSetQuery(AttrDict[Any]):
-    """
-    :arg terms: (required) Array of terms you wish to find in the provided
-        field.
-    :arg minimum_should_match: Specification describing number of matching
-        terms required to return a document.
-    :arg minimum_should_match_field: Numeric field containing the number
-        of matching terms required to return a document.
-    :arg minimum_should_match_script: Custom script containing the number
-        of matching terms required to return a document.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     terms: Union[Sequence[Union[int, float, str, bool, None]], DefaultType]
     minimum_should_match: Union[int, str, DefaultType]
@@ -4183,12 +3105,6 @@ class TermsSetQuery(AttrDict[Any]):
 
 
 class TestPopulation(AttrDict[Any]):
-    """
-    :arg field: (required) The field to aggregate.
-    :arg script:
-    :arg filter: A filter used to define a set of records to run unpaired
-        t-test on.
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     script: Union["Script", Dict[str, Any], DefaultType]
@@ -4212,12 +3128,6 @@ class TestPopulation(AttrDict[Any]):
 
 
 class TextEmbedding(AttrDict[Any]):
-    """
-    :arg model_text: (required) The text to be converted into a vector by
-        the specified model
-    :arg model_id: Model ID is required for all dense_vector fields but
-        may be inferred for semantic_text fields
-    """
 
     model_text: Union[str, DefaultType]
     model_id: Union[str, DefaultType]
@@ -4237,17 +3147,6 @@ class TextEmbedding(AttrDict[Any]):
 
 
 class TextExpansionQuery(AttrDict[Any]):
-    """
-    :arg model_id: (required) The text expansion NLP model to use
-    :arg model_text: (required) The query text
-    :arg pruning_config: Token pruning configurations
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     model_id: Union[str, DefaultType]
     model_text: Union[str, DefaultType]
@@ -4281,10 +3180,6 @@ class TextExpansionQuery(AttrDict[Any]):
 
 
 class TextIndexPrefixes(AttrDict[Any]):
-    """
-    :arg max_chars: (required)
-    :arg min_chars: (required)
-    """
 
     max_chars: Union[int, DefaultType]
     min_chars: Union[int, DefaultType]
@@ -4304,17 +3199,6 @@ class TextIndexPrefixes(AttrDict[Any]):
 
 
 class TokenPruningConfig(AttrDict[Any]):
-    """
-    :arg tokens_freq_ratio_threshold: Tokens whose frequency is more than
-        this threshold times the average frequency of all tokens in the
-        specified field are considered outliers and pruned. Defaults to
-        `5` if omitted.
-    :arg tokens_weight_threshold: Tokens whose weight is less than this
-        threshold are considered nonsignificant and pruned. Defaults to
-        `0.4` if omitted.
-    :arg only_score_pruned_tokens: Whether to only score pruned tokens, vs
-        only scoring kept tokens.
-    """
 
     tokens_freq_ratio_threshold: Union[int, DefaultType]
     tokens_weight_threshold: Union[float, DefaultType]
@@ -4338,10 +3222,6 @@ class TokenPruningConfig(AttrDict[Any]):
 
 
 class TopLeftBottomRightGeoBounds(AttrDict[Any]):
-    """
-    :arg top_left: (required)
-    :arg bottom_right: (required)
-    """
 
     top_left: Union[
         "LatLonGeoLocation",
@@ -4389,9 +3269,6 @@ class TopLeftBottomRightGeoBounds(AttrDict[Any]):
 
 
 class TopMetricsValue(AttrDict[Any]):
-    """
-    :arg field: (required) A field to return as a metric.
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
 
@@ -4407,10 +3284,6 @@ class TopMetricsValue(AttrDict[Any]):
 
 
 class TopRightBottomLeftGeoBounds(AttrDict[Any]):
-    """
-    :arg top_right: (required)
-    :arg bottom_left: (required)
-    """
 
     top_right: Union[
         "LatLonGeoLocation",
@@ -4458,11 +3331,6 @@ class TopRightBottomLeftGeoBounds(AttrDict[Any]):
 
 
 class WeightedAverageValue(AttrDict[Any]):
-    """
-    :arg field: The field from which to extract the values or weights.
-    :arg missing: A value or weight to use if the field is missing.
-    :arg script:
-    """
 
     field: Union[str, InstrumentedField, DefaultType]
     missing: Union[float, DefaultType]
@@ -4486,16 +3354,6 @@ class WeightedAverageValue(AttrDict[Any]):
 
 
 class WeightedTokensQuery(AttrDict[Any]):
-    """
-    :arg tokens: (required) The tokens representing this query
-    :arg pruning_config: Token pruning configurations
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     tokens: Union[Mapping[str, float], Sequence[Mapping[str, float]], DefaultType]
     pruning_config: Union["TokenPruningConfig", Dict[str, Any], DefaultType]
@@ -4527,23 +3385,6 @@ class WeightedTokensQuery(AttrDict[Any]):
 
 
 class WildcardQuery(AttrDict[Any]):
-    """
-    :arg case_insensitive: Allows case insensitive matching of the pattern
-        with the indexed field values when set to true. Default is false
-        which means the case sensitivity of matching depends on the
-        underlying field’s mapping.
-    :arg rewrite: Method used to rewrite the query.
-    :arg value: Wildcard pattern for terms you wish to find in the
-        provided field. Required, when wildcard is not set.
-    :arg wildcard: Wildcard pattern for terms you wish to find in the
-        provided field. Required, when value is not set.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     case_insensitive: Union[bool, DefaultType]
     rewrite: Union[str, DefaultType]
@@ -4579,9 +3420,6 @@ class WildcardQuery(AttrDict[Any]):
 
 
 class WktGeoBounds(AttrDict[Any]):
-    """
-    :arg wkt: (required)
-    """
 
     wkt: Union[str, DefaultType]
 
@@ -4592,44 +3430,22 @@ class WktGeoBounds(AttrDict[Any]):
 
 
 class AdjacencyMatrixAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["AdjacencyMatrixBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "AdjacencyMatrixBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class AdjacencyMatrixBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: str
     doc_count: int
 
 
 class AggregationBreakdown(AttrDict[Any]):
-    """
-    :arg build_aggregation: (required)
-    :arg build_aggregation_count: (required)
-    :arg build_leaf_collector: (required)
-    :arg build_leaf_collector_count: (required)
-    :arg collect: (required)
-    :arg collect_count: (required)
-    :arg initialize: (required)
-    :arg initialize_count: (required)
-    :arg reduce: (required)
-    :arg reduce_count: (required)
-    :arg post_collection:
-    :arg post_collection_count:
-    """
 
     build_aggregation: int
     build_aggregation_count: int
@@ -4646,14 +3462,6 @@ class AggregationBreakdown(AttrDict[Any]):
 
 
 class AggregationProfile(AttrDict[Any]):
-    """
-    :arg breakdown: (required)
-    :arg description: (required)
-    :arg time_in_nanos: (required)
-    :arg type: (required)
-    :arg debug:
-    :arg children:
-    """
 
     breakdown: "AggregationBreakdown"
     description: str
@@ -4664,40 +3472,6 @@ class AggregationProfile(AttrDict[Any]):
 
 
 class AggregationProfileDebug(AttrDict[Any]):
-    """
-    :arg segments_with_multi_valued_ords:
-    :arg collection_strategy:
-    :arg segments_with_single_valued_ords:
-    :arg total_buckets:
-    :arg built_buckets:
-    :arg result_strategy:
-    :arg has_filter:
-    :arg delegate:
-    :arg delegate_debug:
-    :arg chars_fetched:
-    :arg extract_count:
-    :arg extract_ns:
-    :arg values_fetched:
-    :arg collect_analyzed_ns:
-    :arg collect_analyzed_count:
-    :arg surviving_buckets:
-    :arg ordinals_collectors_used:
-    :arg ordinals_collectors_overhead_too_high:
-    :arg string_hashing_collectors_used:
-    :arg numeric_collectors_used:
-    :arg empty_collectors_used:
-    :arg deferred_aggregators:
-    :arg segments_with_doc_count_field:
-    :arg segments_with_deleted_docs:
-    :arg filters:
-    :arg segments_counted:
-    :arg segments_collected:
-    :arg map_reducer:
-    :arg brute_force_used:
-    :arg dynamic_pruning_attempted:
-    :arg dynamic_pruning_used:
-    :arg skipped_due_to_no_data:
-    """
 
     segments_with_multi_valued_ords: int
     collection_strategy: str
@@ -4734,12 +3508,6 @@ class AggregationProfileDebug(AttrDict[Any]):
 
 
 class AggregationProfileDelegateDebugFilter(AttrDict[Any]):
-    """
-    :arg results_from_metadata:
-    :arg query:
-    :arg specialized_for:
-    :arg segments_counted_in_constant_time:
-    """
 
     results_from_metadata: int
     query: str
@@ -4748,11 +3516,6 @@ class AggregationProfileDelegateDebugFilter(AttrDict[Any]):
 
 
 class ArrayPercentilesItem(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg value: (required)
-    :arg value_as_string:
-    """
 
     key: float
     value: Union[float, None]
@@ -4760,11 +3523,6 @@ class ArrayPercentilesItem(AttrDict[Any]):
 
 
 class AutoDateHistogramAggregate(AttrDict[Any]):
-    """
-    :arg interval: (required)
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     interval: str
     buckets: Sequence["DateHistogramBucket"]
@@ -4772,17 +3530,10 @@ class AutoDateHistogramAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "DateHistogramBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class AvgAggregate(AttrDict[Any]):
-    """
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -4790,23 +3541,6 @@ class AvgAggregate(AttrDict[Any]):
 
 
 class BoxPlotAggregate(AttrDict[Any]):
-    """
-    :arg min: (required)
-    :arg max: (required)
-    :arg q1: (required)
-    :arg q2: (required)
-    :arg q3: (required)
-    :arg lower: (required)
-    :arg upper: (required)
-    :arg min_as_string:
-    :arg max_as_string:
-    :arg q1_as_string:
-    :arg q2_as_string:
-    :arg q3_as_string:
-    :arg lower_as_string:
-    :arg upper_as_string:
-    :arg meta:
-    """
 
     min: float
     max: float
@@ -4826,14 +3560,6 @@ class BoxPlotAggregate(AttrDict[Any]):
 
 
 class BucketMetricValueAggregate(AttrDict[Any]):
-    """
-    :arg keys: (required)
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     keys: Sequence[str]  # type: ignore[assignment]
     value: Union[float, None]
@@ -4842,12 +3568,6 @@ class BucketMetricValueAggregate(AttrDict[Any]):
 
 
 class BulkIndexByScrollFailure(AttrDict[Any]):
-    """
-    :arg cause: (required)
-    :arg id: (required)
-    :arg index: (required)
-    :arg status: (required)
-    """
 
     cause: "ErrorCause"
     id: str
@@ -4856,31 +3576,18 @@ class BulkIndexByScrollFailure(AttrDict[Any]):
 
 
 class CardinalityAggregate(AttrDict[Any]):
-    """
-    :arg value: (required)
-    :arg meta:
-    """
 
     value: int
     meta: Mapping[str, Any]
 
 
 class CartesianBoundsAggregate(AttrDict[Any]):
-    """
-    :arg bounds:
-    :arg meta:
-    """
 
     bounds: "TopLeftBottomRightGeoBounds"
     meta: Mapping[str, Any]
 
 
 class CartesianCentroidAggregate(AttrDict[Any]):
-    """
-    :arg count: (required)
-    :arg location:
-    :arg meta:
-    """
 
     count: int
     location: "CartesianPoint"
@@ -4888,21 +3595,12 @@ class CartesianCentroidAggregate(AttrDict[Any]):
 
 
 class CartesianPoint(AttrDict[Any]):
-    """
-    :arg x: (required)
-    :arg y: (required)
-    """
 
     x: float
     y: float
 
 
 class ChangePointAggregate(AttrDict[Any]):
-    """
-    :arg type: (required)
-    :arg bucket:
-    :arg meta:
-    """
 
     type: "ChangeType"
     bucket: "ChangePointBucket"
@@ -4910,26 +3608,12 @@ class ChangePointAggregate(AttrDict[Any]):
 
 
 class ChangePointBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: Union[int, float, str, bool, None]
     doc_count: int
 
 
 class ChangeType(AttrDict[Any]):
-    """
-    :arg dip:
-    :arg distribution_change:
-    :arg indeterminable:
-    :arg non_stationary:
-    :arg spike:
-    :arg stationary:
-    :arg step_change:
-    :arg trend_change:
-    """
 
     dip: "Dip"
     distribution_change: "DistributionChange"
@@ -4942,24 +3626,12 @@ class ChangeType(AttrDict[Any]):
 
 
 class ChildrenAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class ClusterDetails(AttrDict[Any]):
-    """
-    :arg status: (required)
-    :arg indices: (required)
-    :arg timed_out: (required)
-    :arg took:
-    :arg _shards:
-    :arg failures:
-    """
 
     status: Literal["running", "successful", "partial", "skipped", "failed"]
     indices: str
@@ -4970,15 +3642,6 @@ class ClusterDetails(AttrDict[Any]):
 
 
 class ClusterStatistics(AttrDict[Any]):
-    """
-    :arg skipped: (required)
-    :arg successful: (required)
-    :arg total: (required)
-    :arg running: (required)
-    :arg partial: (required)
-    :arg failed: (required)
-    :arg details:
-    """
 
     skipped: int
     successful: int
@@ -4990,12 +3653,6 @@ class ClusterStatistics(AttrDict[Any]):
 
 
 class Collector(AttrDict[Any]):
-    """
-    :arg name: (required)
-    :arg reason: (required)
-    :arg time_in_nanos: (required)
-    :arg children:
-    """
 
     name: str
     reason: str
@@ -5004,12 +3661,6 @@ class Collector(AttrDict[Any]):
 
 
 class CompletionSuggest(AttrDict[Any]):
-    """
-    :arg options: (required)
-    :arg length: (required)
-    :arg offset: (required)
-    :arg text: (required)
-    """
 
     options: Sequence["CompletionSuggestOption"]
     length: int
@@ -5018,18 +3669,6 @@ class CompletionSuggest(AttrDict[Any]):
 
 
 class CompletionSuggestOption(AttrDict[Any]):
-    """
-    :arg text: (required)
-    :arg collate_match:
-    :arg contexts:
-    :arg fields:
-    :arg _id:
-    :arg _index:
-    :arg _routing:
-    :arg _score:
-    :arg _source:
-    :arg score:
-    """
 
     text: str
     collate_match: bool
@@ -5051,11 +3690,6 @@ class CompletionSuggestOption(AttrDict[Any]):
 
 
 class CompositeAggregate(AttrDict[Any]):
-    """
-    :arg after_key:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     after_key: Mapping[str, Union[int, float, str, bool, None]]
     buckets: Sequence["CompositeBucket"]
@@ -5063,27 +3697,16 @@ class CompositeAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "CompositeBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class CompositeBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: Mapping[str, Union[int, float, str, bool, None]]
     doc_count: int
 
 
 class CumulativeCardinalityAggregate(AttrDict[Any]):
-    """
-    Result of the `cumulative_cardinality` aggregation
-
-    :arg value: (required)
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: int
     value_as_string: str
@@ -5091,25 +3714,16 @@ class CumulativeCardinalityAggregate(AttrDict[Any]):
 
 
 class DateHistogramAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["DateHistogramBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "DateHistogramBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class DateHistogramBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    """
 
     key: Any
     doc_count: int
@@ -5117,33 +3731,16 @@ class DateHistogramBucket(AttrDict[Any]):
 
 
 class DateRangeAggregate(AttrDict[Any]):
-    """
-    Result of a `date_range` aggregation. Same format as a for a `range`
-    aggregation: `from` and `to` in `buckets` are milliseconds since the
-    Epoch, represented as a floating point number.
-
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["RangeBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "RangeBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class DerivativeAggregate(AttrDict[Any]):
-    """
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg normalized_value:
-    :arg normalized_value_as_string:
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     normalized_value: float
@@ -5153,12 +3750,6 @@ class DerivativeAggregate(AttrDict[Any]):
 
 
 class DfsKnnProfile(AttrDict[Any]):
-    """
-    :arg query: (required)
-    :arg rewrite_time: (required)
-    :arg collector: (required)
-    :arg vector_operations_count:
-    """
 
     query: Sequence["KnnQueryProfileResult"]
     rewrite_time: int
@@ -5167,26 +3758,12 @@ class DfsKnnProfile(AttrDict[Any]):
 
 
 class DfsProfile(AttrDict[Any]):
-    """
-    :arg statistics:
-    :arg knn:
-    """
 
     statistics: "DfsStatisticsProfile"
     knn: Sequence["DfsKnnProfile"]
 
 
 class DfsStatisticsBreakdown(AttrDict[Any]):
-    """
-    :arg collection_statistics: (required)
-    :arg collection_statistics_count: (required)
-    :arg create_weight: (required)
-    :arg create_weight_count: (required)
-    :arg rewrite: (required)
-    :arg rewrite_count: (required)
-    :arg term_statistics: (required)
-    :arg term_statistics_count: (required)
-    """
 
     collection_statistics: int
     collection_statistics_count: int
@@ -5199,15 +3776,6 @@ class DfsStatisticsBreakdown(AttrDict[Any]):
 
 
 class DfsStatisticsProfile(AttrDict[Any]):
-    """
-    :arg type: (required)
-    :arg description: (required)
-    :arg time_in_nanos: (required)
-    :arg breakdown: (required)
-    :arg time:
-    :arg debug:
-    :arg children:
-    """
 
     type: str
     description: str
@@ -5219,35 +3787,18 @@ class DfsStatisticsProfile(AttrDict[Any]):
 
 
 class Dip(AttrDict[Any]):
-    """
-    :arg p_value: (required)
-    :arg change_point: (required)
-    """
 
     p_value: float
     change_point: int
 
 
 class DistributionChange(AttrDict[Any]):
-    """
-    :arg p_value: (required)
-    :arg change_point: (required)
-    """
 
     p_value: float
     change_point: int
 
 
 class DoubleTermsAggregate(AttrDict[Any]):
-    """
-    Result of a `terms` aggregation when the field is some kind of decimal
-    number like a float, double, or distance.
-
-    :arg doc_count_error_upper_bound:
-    :arg sum_other_doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     doc_count_error_upper_bound: int
     sum_other_doc_count: int
@@ -5256,16 +3807,10 @@ class DoubleTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "DoubleTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class DoubleTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    :arg doc_count_error_upper_bound:
-    """
 
     key: float
     doc_count: int
@@ -5274,19 +3819,6 @@ class DoubleTermsBucket(AttrDict[Any]):
 
 
 class ErrorCause(AttrDict[Any]):
-    """
-    Cause and details about a request failure. This class defines the
-    properties common to all error types. Additional details are also
-    provided, that depend on the error type.
-
-    :arg type: (required) The type of error
-    :arg reason: A human-readable explanation of the error, in English.
-    :arg stack_trace: The server stack trace. Present only if the
-        `error_trace=true` parameter was sent with the request.
-    :arg caused_by:
-    :arg root_cause:
-    :arg suppressed:
-    """
 
     type: str
     reason: Union[str, None]
@@ -5297,11 +3829,6 @@ class ErrorCause(AttrDict[Any]):
 
 
 class Explanation(AttrDict[Any]):
-    """
-    :arg description: (required)
-    :arg details: (required)
-    :arg value: (required)
-    """
 
     description: str
     details: Sequence["ExplanationDetail"]
@@ -5309,11 +3836,6 @@ class Explanation(AttrDict[Any]):
 
 
 class ExplanationDetail(AttrDict[Any]):
-    """
-    :arg description: (required)
-    :arg value: (required)
-    :arg details:
-    """
 
     description: str
     value: float
@@ -5321,32 +3843,6 @@ class ExplanationDetail(AttrDict[Any]):
 
 
 class ExtendedStatsAggregate(AttrDict[Any]):
-    """
-    :arg sum_of_squares: (required)
-    :arg variance: (required)
-    :arg variance_population: (required)
-    :arg variance_sampling: (required)
-    :arg std_deviation: (required)
-    :arg std_deviation_population: (required)
-    :arg std_deviation_sampling: (required)
-    :arg count: (required)
-    :arg min: (required)
-    :arg max: (required)
-    :arg avg: (required)
-    :arg sum: (required)
-    :arg std_deviation_bounds:
-    :arg sum_of_squares_as_string:
-    :arg variance_as_string:
-    :arg variance_population_as_string:
-    :arg variance_sampling_as_string:
-    :arg std_deviation_as_string:
-    :arg std_deviation_bounds_as_string:
-    :arg min_as_string:
-    :arg max_as_string:
-    :arg avg_as_string:
-    :arg sum_as_string:
-    :arg meta:
-    """
 
     sum_of_squares: Union[float, None]
     variance: Union[float, None]
@@ -5375,32 +3871,6 @@ class ExtendedStatsAggregate(AttrDict[Any]):
 
 
 class ExtendedStatsBucketAggregate(AttrDict[Any]):
-    """
-    :arg sum_of_squares: (required)
-    :arg variance: (required)
-    :arg variance_population: (required)
-    :arg variance_sampling: (required)
-    :arg std_deviation: (required)
-    :arg std_deviation_population: (required)
-    :arg std_deviation_sampling: (required)
-    :arg count: (required)
-    :arg min: (required)
-    :arg max: (required)
-    :arg avg: (required)
-    :arg sum: (required)
-    :arg std_deviation_bounds:
-    :arg sum_of_squares_as_string:
-    :arg variance_as_string:
-    :arg variance_population_as_string:
-    :arg variance_sampling_as_string:
-    :arg std_deviation_as_string:
-    :arg std_deviation_bounds_as_string:
-    :arg min_as_string:
-    :arg max_as_string:
-    :arg avg_as_string:
-    :arg sum_as_string:
-    :arg meta:
-    """
 
     sum_of_squares: Union[float, None]
     variance: Union[float, None]
@@ -5429,14 +3899,6 @@ class ExtendedStatsBucketAggregate(AttrDict[Any]):
 
 
 class FetchProfile(AttrDict[Any]):
-    """
-    :arg type: (required)
-    :arg description: (required)
-    :arg time_in_nanos: (required)
-    :arg breakdown: (required)
-    :arg debug:
-    :arg children:
-    """
 
     type: str
     description: str
@@ -5447,16 +3909,6 @@ class FetchProfile(AttrDict[Any]):
 
 
 class FetchProfileBreakdown(AttrDict[Any]):
-    """
-    :arg load_source:
-    :arg load_source_count:
-    :arg load_stored_fields:
-    :arg load_stored_fields_count:
-    :arg next_reader:
-    :arg next_reader_count:
-    :arg process_count:
-    :arg process:
-    """
 
     load_source: int
     load_source_count: int
@@ -5469,69 +3921,44 @@ class FetchProfileBreakdown(AttrDict[Any]):
 
 
 class FetchProfileDebug(AttrDict[Any]):
-    """
-    :arg stored_fields:
-    :arg fast_path:
-    """
 
     stored_fields: Sequence[str]
     fast_path: int
 
 
 class FilterAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class FiltersAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["FiltersBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "FiltersBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class FiltersBucket(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg key:
-    """
 
     doc_count: int
     key: str
 
 
 class FrequentItemSetsAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["FrequentItemSetsBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "FrequentItemSetsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class FrequentItemSetsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg support: (required)
-    :arg doc_count: (required)
-    """
 
     key: Mapping[str, Sequence[str]]
     support: float
@@ -5539,10 +3966,6 @@ class FrequentItemSetsBucket(AttrDict[Any]):
 
 
 class GeoBoundsAggregate(AttrDict[Any]):
-    """
-    :arg bounds:
-    :arg meta:
-    """
 
     bounds: Union[
         "CoordsGeoBounds",
@@ -5554,11 +3977,6 @@ class GeoBoundsAggregate(AttrDict[Any]):
 
 
 class GeoCentroidAggregate(AttrDict[Any]):
-    """
-    :arg count: (required)
-    :arg location:
-    :arg meta:
-    """
 
     count: int
     location: Union["LatLonGeoLocation", "GeoHashLocation", Sequence[float], str]
@@ -5566,89 +3984,54 @@ class GeoCentroidAggregate(AttrDict[Any]):
 
 
 class GeoDistanceAggregate(AttrDict[Any]):
-    """
-    Result of a `geo_distance` aggregation. The unit for `from` and `to`
-    is meters by default.
-
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["RangeBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "RangeBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class GeoHashGridAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["GeoHashGridBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "GeoHashGridBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class GeoHashGridBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: str
     doc_count: int
 
 
 class GeoHexGridAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["GeoHexGridBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "GeoHexGridBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class GeoHexGridBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: str
     doc_count: int
 
 
 class GeoLine(AttrDict[Any]):
-    """
-    A GeoJson GeoLine.
-
-    :arg type: (required) Always `"LineString"`
-    :arg coordinates: (required) Array of `[lon, lat]` coordinates
-    """
 
     type: str
     coordinates: Sequence[Sequence[float]]
 
 
 class GeoLineAggregate(AttrDict[Any]):
-    """
-    :arg type: (required)
-    :arg geometry: (required)
-    :arg properties: (required)
-    :arg meta:
-    """
 
     type: str
     geometry: "GeoLine"
@@ -5657,44 +4040,28 @@ class GeoLineAggregate(AttrDict[Any]):
 
 
 class GeoTileGridAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["GeoTileGridBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "GeoTileGridBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class GeoTileGridBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: str
     doc_count: int
 
 
 class GlobalAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class HdrPercentileRanksAggregate(AttrDict[Any]):
-    """
-    :arg values: (required)
-    :arg meta:
-    """
 
     values: Union[
         Mapping[str, Union[str, float, None]], Sequence["ArrayPercentilesItem"]
@@ -5703,10 +4070,6 @@ class HdrPercentileRanksAggregate(AttrDict[Any]):
 
 
 class HdrPercentilesAggregate(AttrDict[Any]):
-    """
-    :arg values: (required)
-    :arg meta:
-    """
 
     values: Union[
         Mapping[str, Union[str, float, None]], Sequence["ArrayPercentilesItem"]
@@ -5715,25 +4078,16 @@ class HdrPercentilesAggregate(AttrDict[Any]):
 
 
 class HistogramAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["HistogramBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "HistogramBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class HistogramBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    """
 
     key: float
     doc_count: int
@@ -5741,28 +4095,6 @@ class HistogramBucket(AttrDict[Any]):
 
 
 class Hit(AttrDict[Any]):
-    """
-    :arg index: (required)
-    :arg id:
-    :arg score:
-    :arg explanation:
-    :arg fields:
-    :arg highlight:
-    :arg inner_hits:
-    :arg matched_queries:
-    :arg nested:
-    :arg ignored:
-    :arg ignored_field_values:
-    :arg shard:
-    :arg node:
-    :arg routing:
-    :arg source:
-    :arg rank:
-    :arg seq_no:
-    :arg primary_term:
-    :arg version:
-    :arg sort:
-    """
 
     index: str
     id: str
@@ -5787,12 +4119,6 @@ class Hit(AttrDict[Any]):
 
 
 class HitsMetadata(AttrDict[Any]):
-    """
-    :arg hits: (required)
-    :arg total: Total hit count information, present only if
-        `track_total_hits` wasn't `false` in the search request.
-    :arg max_score:
-    """
 
     hits: Sequence["Hit"]
     total: Union["TotalHits", int]
@@ -5800,21 +4126,11 @@ class HitsMetadata(AttrDict[Any]):
 
 
 class Indeterminable(AttrDict[Any]):
-    """
-    :arg reason: (required)
-    """
 
     reason: str
 
 
 class InferenceAggregate(AttrDict[Any]):
-    """
-    :arg value:
-    :arg feature_importance:
-    :arg top_classes:
-    :arg warning:
-    :arg meta:
-    """
 
     value: Union[int, float, str, bool, None]
     feature_importance: Sequence["InferenceFeatureImportance"]
@@ -5824,21 +4140,12 @@ class InferenceAggregate(AttrDict[Any]):
 
 
 class InferenceClassImportance(AttrDict[Any]):
-    """
-    :arg class_name: (required)
-    :arg importance: (required)
-    """
 
     class_name: str
     importance: float
 
 
 class InferenceFeatureImportance(AttrDict[Any]):
-    """
-    :arg feature_name: (required)
-    :arg importance:
-    :arg classes:
-    """
 
     feature_name: str
     importance: float
@@ -5846,11 +4153,6 @@ class InferenceFeatureImportance(AttrDict[Any]):
 
 
 class InferenceTopClassEntry(AttrDict[Any]):
-    """
-    :arg class_name: (required)
-    :arg class_probability: (required)
-    :arg class_score: (required)
-    """
 
     class_name: Union[int, float, str, bool, None]
     class_probability: float
@@ -5858,35 +4160,21 @@ class InferenceTopClassEntry(AttrDict[Any]):
 
 
 class InnerHitsResult(AttrDict[Any]):
-    """
-    :arg hits: (required)
-    """
 
     hits: "HitsMetadata"
 
 
 class IpPrefixAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["IpPrefixBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "IpPrefixBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class IpPrefixBucket(AttrDict[Any]):
-    """
-    :arg is_ipv6: (required)
-    :arg key: (required)
-    :arg prefix_length: (required)
-    :arg doc_count: (required)
-    :arg netmask:
-    """
 
     is_ipv6: bool
     key: str
@@ -5896,26 +4184,16 @@ class IpPrefixBucket(AttrDict[Any]):
 
 
 class IpRangeAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["IpRangeBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "IpRangeBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class IpRangeBucket(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg key:
-    :arg from:
-    :arg to:
-    """
 
     doc_count: int
     key: str
@@ -5924,13 +4202,6 @@ class IpRangeBucket(AttrDict[Any]):
 
 
 class KnnCollectorResult(AttrDict[Any]):
-    """
-    :arg name: (required)
-    :arg reason: (required)
-    :arg time_in_nanos: (required)
-    :arg time:
-    :arg children:
-    """
 
     name: str
     reason: str
@@ -5940,28 +4211,6 @@ class KnnCollectorResult(AttrDict[Any]):
 
 
 class KnnQueryProfileBreakdown(AttrDict[Any]):
-    """
-    :arg advance: (required)
-    :arg advance_count: (required)
-    :arg build_scorer: (required)
-    :arg build_scorer_count: (required)
-    :arg compute_max_score: (required)
-    :arg compute_max_score_count: (required)
-    :arg count_weight: (required)
-    :arg count_weight_count: (required)
-    :arg create_weight: (required)
-    :arg create_weight_count: (required)
-    :arg match: (required)
-    :arg match_count: (required)
-    :arg next_doc: (required)
-    :arg next_doc_count: (required)
-    :arg score: (required)
-    :arg score_count: (required)
-    :arg set_min_competitive_score: (required)
-    :arg set_min_competitive_score_count: (required)
-    :arg shallow_advance: (required)
-    :arg shallow_advance_count: (required)
-    """
 
     advance: int
     advance_count: int
@@ -5986,15 +4235,6 @@ class KnnQueryProfileBreakdown(AttrDict[Any]):
 
 
 class KnnQueryProfileResult(AttrDict[Any]):
-    """
-    :arg type: (required)
-    :arg description: (required)
-    :arg time_in_nanos: (required)
-    :arg breakdown: (required)
-    :arg time:
-    :arg debug:
-    :arg children:
-    """
 
     type: str
     description: str
@@ -6006,28 +4246,16 @@ class KnnQueryProfileResult(AttrDict[Any]):
 
 
 class LongRareTermsAggregate(AttrDict[Any]):
-    """
-    Result of the `rare_terms` aggregation when the field is some kind of
-    whole number like a integer, long, or a date.
-
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["LongRareTermsBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "LongRareTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class LongRareTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    """
 
     key: int
     doc_count: int
@@ -6035,15 +4263,6 @@ class LongRareTermsBucket(AttrDict[Any]):
 
 
 class LongTermsAggregate(AttrDict[Any]):
-    """
-    Result of a `terms` aggregation when the field is some kind of whole
-    number like a integer, long, or a date.
-
-    :arg doc_count_error_upper_bound:
-    :arg sum_other_doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     doc_count_error_upper_bound: int
     sum_other_doc_count: int
@@ -6052,16 +4271,10 @@ class LongTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "LongTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class LongTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    :arg doc_count_error_upper_bound:
-    """
 
     key: int
     doc_count: int
@@ -6070,11 +4283,6 @@ class LongTermsBucket(AttrDict[Any]):
 
 
 class MatrixStatsAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg fields:
-    :arg meta:
-    """
 
     doc_count: int
     fields: Sequence["MatrixStatsFields"]
@@ -6082,16 +4290,6 @@ class MatrixStatsAggregate(AttrDict[Any]):
 
 
 class MatrixStatsFields(AttrDict[Any]):
-    """
-    :arg name: (required)
-    :arg count: (required)
-    :arg mean: (required)
-    :arg variance: (required)
-    :arg skewness: (required)
-    :arg kurtosis: (required)
-    :arg covariance: (required)
-    :arg correlation: (required)
-    """
 
     name: str
     count: int
@@ -6104,13 +4302,6 @@ class MatrixStatsFields(AttrDict[Any]):
 
 
 class MaxAggregate(AttrDict[Any]):
-    """
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -6118,13 +4309,6 @@ class MaxAggregate(AttrDict[Any]):
 
 
 class MedianAbsoluteDeviationAggregate(AttrDict[Any]):
-    """
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -6132,13 +4316,6 @@ class MedianAbsoluteDeviationAggregate(AttrDict[Any]):
 
 
 class MinAggregate(AttrDict[Any]):
-    """
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -6146,22 +4323,12 @@ class MinAggregate(AttrDict[Any]):
 
 
 class MissingAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class MultiTermsAggregate(AttrDict[Any]):
-    """
-    :arg doc_count_error_upper_bound:
-    :arg sum_other_doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     doc_count_error_upper_bound: int
     sum_other_doc_count: int
@@ -6170,16 +4337,10 @@ class MultiTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "MultiTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class MultiTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    :arg doc_count_error_upper_bound:
-    """
 
     key: Sequence[Union[int, float, str, bool, None]]
     doc_count: int
@@ -6188,21 +4349,12 @@ class MultiTermsBucket(AttrDict[Any]):
 
 
 class NestedAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class NestedIdentity(AttrDict[Any]):
-    """
-    :arg field: (required)
-    :arg offset: (required)
-    :arg _nested:
-    """
 
     field: str
     offset: int
@@ -6210,11 +4362,6 @@ class NestedIdentity(AttrDict[Any]):
 
 
 class NonStationary(AttrDict[Any]):
-    """
-    :arg p_value: (required)
-    :arg r_value: (required)
-    :arg trend: (required)
-    """
 
     p_value: float
     r_value: float
@@ -6222,20 +4369,12 @@ class NonStationary(AttrDict[Any]):
 
 
 class ParentAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class PercentilesBucketAggregate(AttrDict[Any]):
-    """
-    :arg values: (required)
-    :arg meta:
-    """
 
     values: Union[
         Mapping[str, Union[str, float, None]], Sequence["ArrayPercentilesItem"]
@@ -6244,12 +4383,6 @@ class PercentilesBucketAggregate(AttrDict[Any]):
 
 
 class PhraseSuggest(AttrDict[Any]):
-    """
-    :arg options: (required)
-    :arg length: (required)
-    :arg offset: (required)
-    :arg text: (required)
-    """
 
     options: Sequence["PhraseSuggestOption"]
     length: int
@@ -6258,12 +4391,6 @@ class PhraseSuggest(AttrDict[Any]):
 
 
 class PhraseSuggestOption(AttrDict[Any]):
-    """
-    :arg text: (required)
-    :arg score: (required)
-    :arg highlighted:
-    :arg collate_match:
-    """
 
     text: str
     score: float
@@ -6272,36 +4399,11 @@ class PhraseSuggestOption(AttrDict[Any]):
 
 
 class Profile(AttrDict[Any]):
-    """
-    :arg shards: (required)
-    """
 
     shards: Sequence["ShardProfile"]
 
 
 class QueryBreakdown(AttrDict[Any]):
-    """
-    :arg advance: (required)
-    :arg advance_count: (required)
-    :arg build_scorer: (required)
-    :arg build_scorer_count: (required)
-    :arg create_weight: (required)
-    :arg create_weight_count: (required)
-    :arg match: (required)
-    :arg match_count: (required)
-    :arg shallow_advance: (required)
-    :arg shallow_advance_count: (required)
-    :arg next_doc: (required)
-    :arg next_doc_count: (required)
-    :arg score: (required)
-    :arg score_count: (required)
-    :arg compute_max_score: (required)
-    :arg compute_max_score_count: (required)
-    :arg count_weight: (required)
-    :arg count_weight_count: (required)
-    :arg set_min_competitive_score: (required)
-    :arg set_min_competitive_score_count: (required)
-    """
 
     advance: int
     advance_count: int
@@ -6326,13 +4428,6 @@ class QueryBreakdown(AttrDict[Any]):
 
 
 class QueryProfile(AttrDict[Any]):
-    """
-    :arg breakdown: (required)
-    :arg description: (required)
-    :arg time_in_nanos: (required)
-    :arg type: (required)
-    :arg children:
-    """
 
     breakdown: "QueryBreakdown"
     description: str
@@ -6342,28 +4437,16 @@ class QueryProfile(AttrDict[Any]):
 
 
 class RangeAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["RangeBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "RangeBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class RangeBucket(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg from:
-    :arg to:
-    :arg from_as_string:
-    :arg to_as_string:
-    :arg key: The bucket key. Present if the aggregation is _not_ keyed
-    """
 
     doc_count: int
     from_: float
@@ -6374,11 +4457,6 @@ class RangeBucket(AttrDict[Any]):
 
 
 class RateAggregate(AttrDict[Any]):
-    """
-    :arg value: (required)
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: float
     value_as_string: str
@@ -6386,39 +4464,6 @@ class RateAggregate(AttrDict[Any]):
 
 
 class ReindexStatus(AttrDict[Any]):
-    """
-    :arg batches: (required) The number of scroll responses pulled back by
-        the reindex.
-    :arg deleted: (required) The number of documents that were
-        successfully deleted.
-    :arg noops: (required) The number of documents that were ignored
-        because the script used for the reindex returned a `noop` value
-        for `ctx.op`.
-    :arg requests_per_second: (required) The number of requests per second
-        effectively executed during the reindex.
-    :arg retries: (required) The number of retries attempted by reindex.
-        `bulk` is the number of bulk actions retried and `search` is the
-        number of search actions retried.
-    :arg throttled_millis: (required) Number of milliseconds the request
-        slept to conform to `requests_per_second`.
-    :arg throttled_until_millis: (required) This field should always be
-        equal to zero in a `_reindex` response. It only has meaning when
-        using the Task API, where it indicates the next time (in
-        milliseconds since epoch) a throttled request will be executed
-        again in order to conform to `requests_per_second`.
-    :arg total: (required) The number of documents that were successfully
-        processed.
-    :arg version_conflicts: (required) The number of version conflicts
-        that reindex hits.
-    :arg slice_id: The slice ID
-    :arg created: The number of documents that were successfully created.
-    :arg throttled:
-    :arg throttled_until:
-    :arg updated: The number of documents that were successfully updated,
-        for example, a document with same ID already existed prior to
-        reindex updating it.
-    :arg cancelled: The reason for cancellation if the slice was canceled
-    """
 
     batches: int
     deleted: int
@@ -6438,51 +4483,30 @@ class ReindexStatus(AttrDict[Any]):
 
 
 class Retries(AttrDict[Any]):
-    """
-    :arg bulk: (required) The number of bulk actions retried.
-    :arg search: (required) The number of search actions retried.
-    """
 
     bulk: int
     search: int
 
 
 class ReverseNestedAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class SamplerAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class ScriptedMetricAggregate(AttrDict[Any]):
-    """
-    :arg value: (required)
-    :arg meta:
-    """
 
     value: Any
     meta: Mapping[str, Any]
 
 
 class SearchProfile(AttrDict[Any]):
-    """
-    :arg collector: (required)
-    :arg query: (required)
-    :arg rewrite_time: (required)
-    """
 
     collector: Sequence["Collector"]
     query: Sequence["QueryProfile"]
@@ -6490,14 +4514,6 @@ class SearchProfile(AttrDict[Any]):
 
 
 class ShardFailure(AttrDict[Any]):
-    """
-    :arg reason: (required)
-    :arg index:
-    :arg node:
-    :arg shard:
-    :arg status:
-    :arg primary:
-    """
 
     reason: "ErrorCause"
     index: str
@@ -6508,17 +4524,6 @@ class ShardFailure(AttrDict[Any]):
 
 
 class ShardProfile(AttrDict[Any]):
-    """
-    :arg aggregations: (required)
-    :arg cluster: (required)
-    :arg id: (required)
-    :arg index: (required)
-    :arg node_id: (required)
-    :arg searches: (required)
-    :arg shard_id: (required)
-    :arg dfs:
-    :arg fetch:
-    """
 
     aggregations: Sequence["AggregationProfile"]
     cluster: str
@@ -6532,16 +4537,6 @@ class ShardProfile(AttrDict[Any]):
 
 
 class ShardStatistics(AttrDict[Any]):
-    """
-    :arg failed: (required) The number of shards the operation or search
-        attempted to run on but failed.
-    :arg successful: (required) The number of shards the operation or
-        search succeeded on.
-    :arg total: (required) The number of shards the operation or search
-        will run on overall.
-    :arg failures:
-    :arg skipped:
-    """
 
     failed: int
     successful: int
@@ -6551,12 +4546,6 @@ class ShardStatistics(AttrDict[Any]):
 
 
 class SignificantLongTermsAggregate(AttrDict[Any]):
-    """
-    :arg bg_count:
-    :arg doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     bg_count: int
     doc_count: int
@@ -6565,17 +4554,10 @@ class SignificantLongTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "SignificantLongTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class SignificantLongTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg score: (required)
-    :arg bg_count: (required)
-    :arg doc_count: (required)
-    :arg key_as_string:
-    """
 
     key: int
     score: float
@@ -6585,12 +4567,6 @@ class SignificantLongTermsBucket(AttrDict[Any]):
 
 
 class SignificantStringTermsAggregate(AttrDict[Any]):
-    """
-    :arg bg_count:
-    :arg doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     bg_count: int
     doc_count: int
@@ -6599,16 +4575,10 @@ class SignificantStringTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "SignificantStringTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class SignificantStringTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg score: (required)
-    :arg bg_count: (required)
-    :arg doc_count: (required)
-    """
 
     key: str
     score: float
@@ -6617,13 +4587,6 @@ class SignificantStringTermsBucket(AttrDict[Any]):
 
 
 class SimpleValueAggregate(AttrDict[Any]):
-    """
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -6631,24 +4594,12 @@ class SimpleValueAggregate(AttrDict[Any]):
 
 
 class Spike(AttrDict[Any]):
-    """
-    :arg p_value: (required)
-    :arg change_point: (required)
-    """
 
     p_value: float
     change_point: int
 
 
 class StandardDeviationBounds(AttrDict[Any]):
-    """
-    :arg upper: (required)
-    :arg lower: (required)
-    :arg upper_population: (required)
-    :arg lower_population: (required)
-    :arg upper_sampling: (required)
-    :arg lower_sampling: (required)
-    """
 
     upper: Union[float, None]
     lower: Union[float, None]
@@ -6659,14 +4610,6 @@ class StandardDeviationBounds(AttrDict[Any]):
 
 
 class StandardDeviationBoundsAsString(AttrDict[Any]):
-    """
-    :arg upper: (required)
-    :arg lower: (required)
-    :arg upper_population: (required)
-    :arg lower_population: (required)
-    :arg upper_sampling: (required)
-    :arg lower_sampling: (required)
-    """
 
     upper: str
     lower: str
@@ -6681,21 +4624,6 @@ class Stationary(AttrDict[Any]):
 
 
 class StatsAggregate(AttrDict[Any]):
-    """
-    Statistics aggregation result. `min`, `max` and `avg` are missing if
-    there were no values to process (`count` is zero).
-
-    :arg count: (required)
-    :arg min: (required)
-    :arg max: (required)
-    :arg avg: (required)
-    :arg sum: (required)
-    :arg min_as_string:
-    :arg max_as_string:
-    :arg avg_as_string:
-    :arg sum_as_string:
-    :arg meta:
-    """
 
     count: int
     min: Union[float, None]
@@ -6710,18 +4638,6 @@ class StatsAggregate(AttrDict[Any]):
 
 
 class StatsBucketAggregate(AttrDict[Any]):
-    """
-    :arg count: (required)
-    :arg min: (required)
-    :arg max: (required)
-    :arg avg: (required)
-    :arg sum: (required)
-    :arg min_as_string:
-    :arg max_as_string:
-    :arg avg_as_string:
-    :arg sum_as_string:
-    :arg meta:
-    """
 
     count: int
     min: Union[float, None]
@@ -6736,54 +4652,28 @@ class StatsBucketAggregate(AttrDict[Any]):
 
 
 class StepChange(AttrDict[Any]):
-    """
-    :arg p_value: (required)
-    :arg change_point: (required)
-    """
 
     p_value: float
     change_point: int
 
 
 class StringRareTermsAggregate(AttrDict[Any]):
-    """
-    Result of the `rare_terms` aggregation when the field is a string.
-
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["StringRareTermsBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "StringRareTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class StringRareTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: str
     doc_count: int
 
 
 class StringStatsAggregate(AttrDict[Any]):
-    """
-    :arg count: (required)
-    :arg min_length: (required)
-    :arg max_length: (required)
-    :arg avg_length: (required)
-    :arg entropy: (required)
-    :arg distribution:
-    :arg min_length_as_string:
-    :arg max_length_as_string:
-    :arg avg_length_as_string:
-    :arg meta:
-    """
 
     count: int
     min_length: Union[int, None]
@@ -6798,14 +4688,6 @@ class StringStatsAggregate(AttrDict[Any]):
 
 
 class StringTermsAggregate(AttrDict[Any]):
-    """
-    Result of a `terms` aggregation when the field is a string.
-
-    :arg doc_count_error_upper_bound:
-    :arg sum_other_doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     doc_count_error_upper_bound: int
     sum_other_doc_count: int
@@ -6814,15 +4696,10 @@ class StringTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "StringTermsBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class StringTermsBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    :arg doc_count_error_upper_bound:
-    """
 
     key: Union[int, float, str, bool, None]
     doc_count: int
@@ -6830,16 +4707,6 @@ class StringTermsBucket(AttrDict[Any]):
 
 
 class SumAggregate(AttrDict[Any]):
-    """
-    Sum aggregation result. `value` is always present and is zero if there
-    were no values to process.
-
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -6847,10 +4714,6 @@ class SumAggregate(AttrDict[Any]):
 
 
 class TDigestPercentileRanksAggregate(AttrDict[Any]):
-    """
-    :arg values: (required)
-    :arg meta:
-    """
 
     values: Union[
         Mapping[str, Union[str, float, None]], Sequence["ArrayPercentilesItem"]
@@ -6859,10 +4722,6 @@ class TDigestPercentileRanksAggregate(AttrDict[Any]):
 
 
 class TDigestPercentilesAggregate(AttrDict[Any]):
-    """
-    :arg values: (required)
-    :arg meta:
-    """
 
     values: Union[
         Mapping[str, Union[str, float, None]], Sequence["ArrayPercentilesItem"]
@@ -6871,11 +4730,6 @@ class TDigestPercentilesAggregate(AttrDict[Any]):
 
 
 class TTestAggregate(AttrDict[Any]):
-    """
-    :arg value: (required)
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -6883,12 +4737,6 @@ class TTestAggregate(AttrDict[Any]):
 
 
 class TermSuggest(AttrDict[Any]):
-    """
-    :arg options: (required)
-    :arg length: (required)
-    :arg offset: (required)
-    :arg text: (required)
-    """
 
     options: Sequence["TermSuggestOption"]
     length: int
@@ -6897,13 +4745,6 @@ class TermSuggest(AttrDict[Any]):
 
 
 class TermSuggestOption(AttrDict[Any]):
-    """
-    :arg text: (required)
-    :arg score: (required)
-    :arg freq: (required)
-    :arg highlighted:
-    :arg collate_match:
-    """
 
     text: str
     score: float
@@ -6913,75 +4754,46 @@ class TermSuggestOption(AttrDict[Any]):
 
 
 class TimeSeriesAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["TimeSeriesBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "TimeSeriesBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class TimeSeriesBucket(AttrDict[Any]):
-    """
-    :arg key: (required)
-    :arg doc_count: (required)
-    """
 
     key: Mapping[str, Union[int, float, str, bool, None]]
     doc_count: int
 
 
 class TopHitsAggregate(AttrDict[Any]):
-    """
-    :arg hits: (required)
-    :arg meta:
-    """
 
     hits: "HitsMetadata"
     meta: Mapping[str, Any]
 
 
 class TopMetrics(AttrDict[Any]):
-    """
-    :arg sort: (required)
-    :arg metrics: (required)
-    """
 
     sort: Sequence[Union[Union[int, float, str, bool, None], None]]
     metrics: Mapping[str, Union[Union[int, float, str, bool, None], None]]
 
 
 class TopMetricsAggregate(AttrDict[Any]):
-    """
-    :arg top: (required)
-    :arg meta:
-    """
 
     top: Sequence["TopMetrics"]
     meta: Mapping[str, Any]
 
 
 class TotalHits(AttrDict[Any]):
-    """
-    :arg relation: (required)
-    :arg value: (required)
-    """
 
     relation: Literal["eq", "gte"]
     value: int
 
 
 class TrendChange(AttrDict[Any]):
-    """
-    :arg p_value: (required)
-    :arg r_value: (required)
-    :arg change_point: (required)
-    """
 
     p_value: float
     r_value: float
@@ -6989,42 +4801,22 @@ class TrendChange(AttrDict[Any]):
 
 
 class UnmappedRareTermsAggregate(AttrDict[Any]):
-    """
-    Result of a `rare_terms` aggregation when the field is unmapped.
-    `buckets` is always empty.
-
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence[Any]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, Any]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class UnmappedSamplerAggregate(AttrDict[Any]):
-    """
-    :arg doc_count: (required)
-    :arg meta:
-    """
 
     doc_count: int
     meta: Mapping[str, Any]
 
 
 class UnmappedSignificantTermsAggregate(AttrDict[Any]):
-    """
-    Result of the `significant_terms` aggregation on an unmapped field.
-    `buckets` is always empty.
-
-    :arg bg_count:
-    :arg doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     bg_count: int
     doc_count: int
@@ -7033,19 +4825,10 @@ class UnmappedSignificantTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, Any]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class UnmappedTermsAggregate(AttrDict[Any]):
-    """
-    Result of a `terms` aggregation when the field is unmapped. `buckets`
-    is always empty.
-
-    :arg doc_count_error_upper_bound:
-    :arg sum_other_doc_count:
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     doc_count_error_upper_bound: int
     sum_other_doc_count: int
@@ -7054,19 +4837,10 @@ class UnmappedTermsAggregate(AttrDict[Any]):
 
     @property
     def buckets_as_dict(self) -> Mapping[str, Any]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class ValueCountAggregate(AttrDict[Any]):
-    """
-    Value count aggregation result. `value` is always present.
-
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str
@@ -7074,29 +4848,16 @@ class ValueCountAggregate(AttrDict[Any]):
 
 
 class VariableWidthHistogramAggregate(AttrDict[Any]):
-    """
-    :arg buckets: (required) the aggregation buckets as a list
-    :arg meta:
-    """
 
     buckets: Sequence["VariableWidthHistogramBucket"]
     meta: Mapping[str, Any]
 
     @property
     def buckets_as_dict(self) -> Mapping[str, "VariableWidthHistogramBucket"]:
-        return self.buckets  # type: ignore[return-value]
+        pass
 
 
 class VariableWidthHistogramBucket(AttrDict[Any]):
-    """
-    :arg min: (required)
-    :arg key: (required)
-    :arg max: (required)
-    :arg doc_count: (required)
-    :arg min_as_string:
-    :arg key_as_string:
-    :arg max_as_string:
-    """
 
     min: float
     key: float
@@ -7108,16 +4869,6 @@ class VariableWidthHistogramBucket(AttrDict[Any]):
 
 
 class WeightedAvgAggregate(AttrDict[Any]):
-    """
-    Weighted average aggregation result. `value` is missing if the weight
-    was set to zero.
-
-    :arg value: (required) The metric value. A missing value generally
-        means that there was no data to aggregate, unless specified
-        otherwise.
-    :arg value_as_string:
-    :arg meta:
-    """
 
     value: Union[float, None]
     value_as_string: str

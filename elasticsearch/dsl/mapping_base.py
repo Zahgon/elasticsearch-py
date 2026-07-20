@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import collections.abc
 from itertools import chain
@@ -72,16 +56,13 @@ class Properties(DslBase):
         fields = cast(Dict[str, Field], self.properties.to_dict())  # type: ignore[attr-defined]
         for f in fields.values():
             yield f
-            # multi fields
             if hasattr(f, "fields"):
                 yield from f.fields.to_dict().values()
-            # nested and inner objects
             if hasattr(f, "_collect_fields"):
                 yield from f._collect_fields()
 
     def update(self, other_object: Any) -> None:
         if not hasattr(other_object, "properties"):
-            # not an inner/nested object, no merge possible
             return
 
         our, other = self.properties, other_object.properties
@@ -109,17 +90,7 @@ class MappingBase:
     def resolve_nested(
         self, field_path: str
     ) -> Tuple[List[str], Optional["MappingBase"]]:
-        field = self
-        nested = []
-        parts = field_path.split(".")
-        for i, step in enumerate(parts):
-            try:
-                field = field[step]  # type: ignore[assignment]
-            except KeyError:
-                return [], None
-            if isinstance(field, Nested):
-                nested.append(".".join(parts[: i + 1]))
-        return nested, field
+        pass
 
     def resolve_field(self, field_path: str) -> Optional[Field]:
         field = self
@@ -147,12 +118,9 @@ class MappingBase:
                     continue
                 analyzer = getattr(f, analyzer_name)
                 d = analyzer.get_analysis_definition()
-                # empty custom analyzer, probably already defined out of our control
                 if not d:
                     continue
 
-                # merge the definition
-                # TODO: conflict detection/resolution
                 for key in d:
                     analysis.setdefault(key, {}).update(d[key])
 
@@ -162,7 +130,6 @@ class MappingBase:
         for name, definition in raw.get("properties", {}).items():
             self.field(name, definition)
 
-        # metadata like _all etc
         for name, value in raw.items():
             if name != "properties":
                 if isinstance(value, collections.abc.Mapping):
@@ -173,9 +140,7 @@ class MappingBase:
     def update(self, mapping: "MappingBase", update_only: bool = False) -> None:
         for name in mapping:
             if update_only and name in self:
-                # nested and inner objects, merge recursively
                 if hasattr(self[name], "update"):
-                    # FIXME only merge subfields, not the settings
                     self[name].update(mapping[name], update_only)
                 continue
             self.field(name, mapping[name])
@@ -213,7 +178,6 @@ class MappingBase:
     def to_dict(self) -> Dict[str, Any]:
         meta = self._meta
 
-        # hard coded serialization of analyzers in _all
         if "_all" in meta:
             meta = meta.copy()
             _all = meta["_all"] = meta["_all"].copy()

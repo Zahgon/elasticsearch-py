@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Union, cast
 
@@ -55,12 +39,7 @@ class BucketData(AggResponse[_R]):
     _buckets: Union[AttrDict[Any], AttrList[Any]]
 
     def _wrap_bucket(self, data: Dict[str, Any]) -> Bucket[_R]:
-        return self._bucket_class(
-            self._meta["aggs"],
-            self._meta["search"],
-            data,
-            field=self._meta.get("field"),
-        )
+        pass
 
     def __iter__(self) -> Iterator["Agg"]:  # type: ignore[override]
         return iter(self.buckets)
@@ -75,17 +54,7 @@ class BucketData(AggResponse[_R]):
 
     @property
     def buckets(self) -> Union[AttrDict[Any], AttrList[Any]]:
-        if not hasattr(self, "_buckets"):
-            field = getattr(self._meta["aggs"], "field", None)
-            if field:
-                self._meta["field"] = self._meta["search"]._resolve_field(field)
-            bs = cast(Union[Dict[str, Any], List[Any]], self._d_["buckets"])
-            if isinstance(bs, list):
-                ret = AttrList(bs, obj_wrapper=self._wrap_bucket)
-            else:
-                ret = AttrDict[Any]({k: self._wrap_bucket(bs[k]) for k in bs})  # type: ignore[assignment]
-            super(AttrDict, self).__setattr__("_buckets", ret)
-        return self._buckets
+        pass
 
 
 class FieldBucketData(BucketData[_R]):

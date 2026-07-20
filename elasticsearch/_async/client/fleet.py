@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import typing as t
 
@@ -45,58 +29,7 @@ class FleetClient(NamespacedClient):
         wait_for_advance: t.Optional[bool] = None,
         wait_for_index: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Get global checkpoints.</p>
-          <p>Get the current global checkpoints for an index.
-          This API is designed for internal use by the Fleet server project.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/group/endpoint-fleet>`_
-
-        :param index: A single index or index alias that resolves to a single index.
-        :param checkpoints: A comma separated list of previous global checkpoints. When
-            used in combination with `wait_for_advance`, the API will only return once
-            the global checkpoints advances past the checkpoints. Providing an empty
-            list will cause Elasticsearch to immediately return the current global checkpoints.
-        :param timeout: Period to wait for a global checkpoints to advance past `checkpoints`.
-        :param wait_for_advance: A boolean value which controls whether to wait (until
-            the timeout) for the global checkpoints to advance past the provided `checkpoints`.
-        :param wait_for_index: A boolean value which controls whether to wait (until
-            the timeout) for the target index to exist and all primary shards be active.
-            Can only be true when `wait_for_advance` is true.
-        """
-        if index in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'index'")
-        __path_parts: t.Dict[str, str] = {"index": _quote(index)}
-        __path = f'/{__path_parts["index"]}/_fleet/global_checkpoints'
-        __query: t.Dict[str, t.Any] = {}
-        if checkpoints is not None:
-            __query["checkpoints"] = checkpoints
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        if timeout is not None:
-            __query["timeout"] = timeout
-        if wait_for_advance is not None:
-            __query["wait_for_advance"] = wait_for_advance
-        if wait_for_index is not None:
-            __query["wait_for_index"] = wait_for_index
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "GET",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="fleet.global_checkpoints",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_name="searches",
@@ -511,7 +444,6 @@ class FleetClient(NamespacedClient):
         __path = f'/{__path_parts["index"]}/_fleet/_fleet_search'
         __query: t.Dict[str, t.Any] = {}
         __body: t.Dict[str, t.Any] = body if body is not None else {}
-        # The 'sort' parameter with a colon can't be encoded to the body.
         if sort is not None and (
             (isinstance(sort, str) and ":" in sort)
             or (

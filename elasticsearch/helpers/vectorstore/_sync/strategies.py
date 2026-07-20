@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Tuple, Union, cast
@@ -84,19 +68,10 @@ class RetrievalStrategy(ABC):
         pass
 
     def needs_inference(self) -> bool:
-        """
-        Some retrieval strategies index embedding vectors and allow search by embedding
-        vector, for example the `DenseVectorStrategy` strategy. Mapping a user input query
-        string to an embedding vector is called inference. Inference can be applied
-        in Elasticsearch (using a `model_id`) or outside of Elasticsearch (using an
-        `EmbeddingService` defined on the `VectorStore`). In the latter case,
-        this method has to return True.
-        """
-        return False
+        pass
 
 
 class SparseVectorStrategy(RetrievalStrategy):
-    """Sparse retrieval strategy using the `sparse_vector` processor."""
 
     def __init__(self, model_id: str = ".elser_model_2"):
         self.model_id = model_id
@@ -146,45 +121,15 @@ class SparseVectorStrategy(RetrievalStrategy):
         vector_field: str,
         num_dimensions: Optional[int],
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        mappings: Dict[str, Any] = {
-            "properties": {
-                vector_field: {
-                    "properties": {self._tokens_field: {"type": "sparse_vector"}}
-                }
-            }
-        }
-        settings = {"default_pipeline": self._pipeline_name}
-
-        return mappings, settings
+        pass
 
     def before_index_creation(
         self, *, client: Elasticsearch, text_field: str, vector_field: str
     ) -> None:
-        if self.model_id:
-            model_must_be_deployed(client, self.model_id)
-
-            # Create a pipeline for the model
-            client.ingest.put_pipeline(
-                id=self._pipeline_name,
-                description="Embedding pipeline for Python VectorStore",
-                processors=[
-                    {
-                        "inference": {
-                            "model_id": self.model_id,
-                            "input_output": [
-                                {
-                                    "input_field": text_field,
-                                    "output_field": f"{vector_field}.{self._tokens_field}",
-                                },
-                            ],
-                        }
-                    }
-                ],
-            )
+        pass
 
 
 class DenseVectorStrategy(RetrievalStrategy):
-    """K-nearest-neighbors retrieval."""
 
     def __init__(
         self,
@@ -227,8 +172,6 @@ class DenseVectorStrategy(RetrievalStrategy):
         if query_vector is not None:
             knn["query_vector"] = query_vector
         else:
-            # Inference in Elasticsearch. When initializing we make sure to always have
-            # a model_id if don't have an embedding_service.
             knn["query_vector_builder"] = {
                 "text_embedding": {
                     "model_id": self.model_id,
@@ -248,43 +191,16 @@ class DenseVectorStrategy(RetrievalStrategy):
         vector_field: str,
         num_dimensions: Optional[int],
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        if self.distance is DistanceMetric.COSINE:
-            similarity = "cosine"
-        elif self.distance is DistanceMetric.EUCLIDEAN_DISTANCE:
-            similarity = "l2_norm"
-        elif self.distance is DistanceMetric.DOT_PRODUCT:
-            similarity = "dot_product"
-        elif self.distance is DistanceMetric.MAX_INNER_PRODUCT:
-            similarity = "max_inner_product"
-        else:
-            raise ValueError(f"Similarity {self.distance} not supported.")
-
-        mappings: Dict[str, Any] = {
-            "properties": {
-                vector_field: {
-                    "type": "dense_vector",
-                    "dims": num_dimensions,
-                    "index": True,
-                    "similarity": similarity,
-                },
-            }
-        }
-
-        return mappings, {}
+        pass
 
     def before_index_creation(
         self, *, client: Elasticsearch, text_field: str, vector_field: str
     ) -> None:
-        if self.model_id:
-            model_must_be_deployed(client, self.model_id)
+        pass
 
     def _hybrid(
         self, query: str, knn: Dict[str, Any], filter: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
-        # Add a query to the knn query.
-        # RRF is used to even the score from the knn query and text query
-        # RRF has two optional parameters: {'rank_constant':int, 'rank_window_size':int}
-        # https://www.elastic.co/guide/en/elasticsearch/reference/current/rrf.html
         standard_query = {
             "query": {
                 "bool": {
@@ -313,8 +229,6 @@ class DenseVectorStrategy(RetrievalStrategy):
                 if "rank_constant" in self.rrf:
                     rrf_options["rank_constant"] = self.rrf["rank_constant"]
                 if "window_size" in self.rrf:
-                    # 'window_size' was renamed to 'rank_window_size', but we support
-                    # the older name for backwards compatibility
                     rrf_options["rank_window_size"] = self.rrf["window_size"]
                 if "rank_window_size" in self.rrf:
                     rrf_options["rank_window_size"] = self.rrf["rank_window_size"]
@@ -332,11 +246,10 @@ class DenseVectorStrategy(RetrievalStrategy):
         return query_body
 
     def needs_inference(self) -> bool:
-        return not self.model_id
+        pass
 
 
 class DenseVectorScriptScoreStrategy(RetrievalStrategy):
-    """Exact nearest neighbors retrieval using the `script_score` query."""
 
     def __init__(self, distance: DistanceMetric = DistanceMetric.COSINE) -> None:
         self.distance = distance
@@ -400,20 +313,10 @@ class DenseVectorScriptScoreStrategy(RetrievalStrategy):
         vector_field: str,
         num_dimensions: Optional[int],
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        mappings = {
-            "properties": {
-                vector_field: {
-                    "type": "dense_vector",
-                    "dims": num_dimensions,
-                    "index": False,
-                }
-            }
-        }
-
-        return mappings, {}
+        pass
 
     def needs_inference(self) -> bool:
-        return True
+        pass
 
 
 class BM25Strategy(RetrievalStrategy):
@@ -460,28 +363,4 @@ class BM25Strategy(RetrievalStrategy):
         vector_field: str,
         num_dimensions: Optional[int],
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        similarity_name = "custom_bm25"
-
-        mappings: Dict[str, Any] = {
-            "properties": {
-                text_field: {
-                    "type": "text",
-                    "similarity": similarity_name,
-                },
-            },
-        }
-
-        bm25: Dict[str, Any] = {
-            "type": "BM25",
-        }
-        if self.k1 is not None:
-            bm25["k1"] = self.k1
-        if self.b is not None:
-            bm25["b"] = self.b
-        settings = {
-            "similarity": {
-                similarity_name: bm25,
-            }
-        }
-
-        return mappings, settings
+        pass

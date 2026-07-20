@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import re
 import warnings
@@ -147,77 +131,19 @@ def create_sniff_callback(
 ) -> _TYPE_ASYNC_SNIFF_CALLBACK:
     assert (host_info_callback is None) != (sniffed_node_callback is None)
 
-    # Wrap the deprecated 'host_info_callback' into 'sniffed_node_callback'
     if host_info_callback is not None:
 
         def _sniffed_node_callback(
             node_info: Dict[str, Any], node_config: NodeConfig
         ) -> Optional[NodeConfig]:
-            assert host_info_callback is not None
-            if (
-                host_info_callback(  # type ignore[misc]
-                    node_info, {"host": node_config.host, "port": node_config.port}
-                )
-                is None
-            ):
-                return None
-            return node_config
+            pass
 
         sniffed_node_callback = _sniffed_node_callback
 
     async def sniff_callback(
         transport: AsyncTransport, sniff_options: SniffOptions
     ) -> List[NodeConfig]:
-        for _ in transport.node_pool.all():
-            try:
-                meta, node_infos = await transport.perform_request(
-                    "GET",
-                    "/_nodes/_all/http",
-                    headers={
-                        "accept": "application/vnd.elasticsearch+json; compatible-with=9"
-                    },
-                    request_timeout=(
-                        sniff_options.sniff_timeout
-                        if not sniff_options.is_initial_sniff
-                        else None
-                    ),
-                )
-            except (SerializationError, ConnectionError):
-                continue
-
-            if not 200 <= meta.status <= 299:
-                continue
-
-            node_configs = []
-            for node_info in node_infos.get("nodes", {}).values():
-                address = node_info.get("http", {}).get("publish_address")
-                if not address or ":" not in address:
-                    continue
-
-                if "/" in address:
-                    # Support 7.x host/ip:port behavior where http.publish_host has been set.
-                    fqdn, ipaddress = address.split("/", 1)
-                    host = fqdn
-                    _, port_str = ipaddress.rsplit(":", 1)
-                    port = int(port_str)
-                else:
-                    host, port_str = address.rsplit(":", 1)
-                    port = int(port_str)
-
-                assert sniffed_node_callback is not None
-                sniffed_node = sniffed_node_callback(
-                    node_info, meta.node.replace(host=host, port=port)
-                )
-                if sniffed_node is None:
-                    continue
-
-                # Use the node which was able to make the request as a base.
-                node_configs.append(sniffed_node)
-
-            if node_configs:
-                return node_configs
-
-        return []
+        pass
 
     return sniff_callback
 
@@ -225,9 +151,7 @@ def create_sniff_callback(
 def _default_sniffed_node_callback(
     node_info: Dict[str, Any], node_config: NodeConfig
 ) -> Optional[NodeConfig]:
-    if node_info.get("roles", []) == ["master"]:
-        return None
-    return node_config
+    pass
 
 
 default_sniff_callback = create_sniff_callback(
@@ -253,7 +177,7 @@ class BaseClient:
 
     @property
     def transport(self) -> AsyncTransport:
-        return self._transport
+        pass
 
     async def perform_request(
         self,
@@ -303,8 +227,6 @@ class BaseClient:
         else:
 
             def mimetype_header_to_compat(header: str) -> None:
-                # Converts all parts of a Accept/Content-Type headers
-                # from application/X -> application/vnd.elasticsearch+X
                 mimetype = request_headers.get(header, None)
                 if mimetype:
                     request_headers[header] = _COMPAT_MIMETYPE_RE.sub(
@@ -334,8 +256,6 @@ class BaseClient:
             otel_span=otel_span,
         )
 
-        # HEAD with a 404 is returned as a normal response
-        # since this is used as an 'exists' functionality.
         if not (method == "HEAD" and meta.status == 404) and (
             not 200 <= meta.status < 299
             and (
@@ -346,8 +266,6 @@ class BaseClient:
         ):
             message = str(resp_body)
 
-            # If the response is an error response try parsing
-            # the raw Elasticsearch error before raising.
             if isinstance(resp_body, dict):
                 try:
                     error = resp_body.get("error", message)
@@ -361,12 +279,9 @@ class BaseClient:
                 message=message, meta=meta, body=resp_body
             )
 
-        # 'X-Elastic-Product: Elasticsearch' should be on every 2XX response.
         if not self._verified_elasticsearch:
-            # If the header is set we mark the server as verified.
             if meta.headers.get("x-elastic-product", "") == "Elasticsearch":
                 self._verified_elasticsearch = True
-            # Otherwise we only raise an error on 2XX responses.
             elif meta.status >= 200 and meta.status < 300:
                 raise UnsupportedProductError(
                     message=(
@@ -377,7 +292,6 @@ class BaseClient:
                     body=resp_body,
                 )
 
-        # 'Warning' headers should be reraised as 'ElasticsearchWarning'
         if "warning" in meta.headers:
             warning_header = (meta.headers.get("warning") or "").strip()
             warning_messages: Iterable[str] = _WARNING_RE.findall(warning_header) or (
@@ -427,8 +341,6 @@ class NamespacedClient(BaseClient):
         endpoint_id: Optional[str] = None,
         path_parts: Optional[Mapping[str, Any]] = None,
     ) -> ApiResponse[Any]:
-        # Use the internal clients .perform_request() implementation
-        # so we take advantage of their transport options.
         return await self._client.perform_request(
             method,
             path,

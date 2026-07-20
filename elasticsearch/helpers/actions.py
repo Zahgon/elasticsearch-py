@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import base64
 import logging
@@ -75,71 +59,7 @@ _TYPE_BULK_ACTION_HEADER_WITH_META_AND_BODY = Union[
 
 
 def expand_action(data: _TYPE_BULK_ACTION) -> _TYPE_BULK_ACTION_HEADER_AND_BODY:
-    """
-    From one document or action definition passed in by the user extract the
-    action/data lines needed for elasticsearch's
-    :meth:`~elasticsearch.Elasticsearch.bulk` api.
-    """
-    # when given a string, assume user wants to index raw json
-    if isinstance(data, (bytes, str)):
-        return {"index": {}}, to_bytes(data, "utf-8")
-
-    # make sure we don't alter the action
-    data = data.copy()
-    op_type: str = data.pop("_op_type", "index")
-    action: Dict[str, Any] = {op_type: {}}
-
-    # If '_source' is a dict use it for source
-    # otherwise if op_type == 'update' then
-    # '_source' should be in the metadata.
-    if (
-        op_type == "update"
-        and "_source" in data
-        and not isinstance(data["_source"], Mapping)
-    ):
-        action[op_type]["_source"] = data.pop("_source")
-
-    for key in (
-        "_id",
-        "_index",
-        "_if_seq_no",
-        "_if_primary_term",
-        "_parent",
-        "_percolate",
-        "_retry_on_conflict",
-        "_routing",
-        "_timestamp",
-        "_type",
-        "_version",
-        "_version_type",
-        "if_seq_no",
-        "if_primary_term",
-        "parent",
-        "pipeline",
-        "retry_on_conflict",
-        "routing",
-        "version",
-        "version_type",
-    ):
-        if key in data:
-            if key in {
-                "_if_seq_no",
-                "_if_primary_term",
-                "_parent",
-                "_retry_on_conflict",
-                "_routing",
-                "_version",
-                "_version_type",
-            }:
-                action[op_type][key[1:]] = data.pop(key)
-            else:
-                action[op_type][key] = data.pop(key)
-
-    # no data payload for delete
-    if op_type == "delete":
-        return action, None
-
-    return action, data.get("_source", data)
+    pass
 
 
 class _ActionChunker:
@@ -181,7 +101,6 @@ class _ActionChunker:
         cur_size = 0
         if not isinstance(action, BulkMeta):
             action_bytes = to_bytes(self.serializer.dumps(action), "utf-8")
-            # +1 to account for the trailing new line character
             cur_size = len(action_bytes) + 1
 
             if data is not None:
@@ -190,7 +109,6 @@ class _ActionChunker:
             else:
                 data_bytes = None
 
-        # full chunk, send it and start a new one
         if self.bulk_actions and (
             self.size + cur_size > self.max_chunk_bytes
             or self.action_count == self.chunk_size
@@ -271,12 +189,7 @@ def _chunk_actions(
         )
 
         def get_items() -> None:
-            try:
-                for item in actions:
-                    item_queue.put(item)
-            finally:
-                # make sure we signal the end even if there is an exception
-                item_queue.put((BulkMeta.done, None))
+            pass
 
         with safe_thread(get_items):
             timeout: Optional[float] = flush_after_seconds
@@ -310,10 +223,8 @@ def _process_bulk_chunk_success(
     ignore_status: Collection[int],
     raise_on_error: bool = True,
 ) -> Iterator[Tuple[bool, Dict[str, Any]]]:
-    # if raise on error is set, we need to collect errors per chunk before raising them
     errors = []
 
-    # go through request-response pairs and detect failures
     for data, (op_type, item) in zip(
         bulk_data, map(methodcaller("popitem"), resp["items"])
     ):
@@ -321,14 +232,11 @@ def _process_bulk_chunk_success(
 
         ok = 200 <= status_code < 300
         if not ok and raise_on_error and status_code not in ignore_status:
-            # include original document source
             if len(data) > 1:
                 item["data"] = data[1]
             errors.append({op_type: item})
 
         if ok or not errors:
-            # if we are not just recording all errors to be able to raise
-            # them all at once, yield items individually
             yield ok, {op_type: item}
 
     if errors:
@@ -347,16 +255,13 @@ def _process_bulk_chunk_error(
     raise_on_exception: bool = True,
     raise_on_error: bool = True,
 ) -> Iterable[Tuple[bool, Dict[str, Any]]]:
-    # default behavior - just propagate exception
     if raise_on_exception and error.status_code not in ignore_status:
         raise error
 
-    # if we are not propagating, mark all actions in current chunk as failed
     err_message = str(error)
     exc_errors = []
 
     for data in bulk_data:
-        # collect all the information about failed actions
         op_type, action = data[0].copy().popitem()
         info = {"error": err_message, "status": error.status_code, "exception": error}
         if op_type != "delete" and len(data) > 1:
@@ -364,7 +269,6 @@ def _process_bulk_chunk_error(
         info.update(action)
         exc_errors.append({op_type: info})
 
-    # emulate standard behavior for failed actions
     if raise_on_error and error.status_code not in ignore_status:
         raise BulkIndexError(
             f"{len(exc_errors)} document(s) failed to index.", exc_errors
@@ -398,7 +302,6 @@ def _process_bulk_chunk(
             ignore_status = (ignore_status,)
 
         try:
-            # send the actual request
             resp = client.bulk(*args, operations=bulk_actions, **kwargs)  # type: ignore[arg-type]
         except ApiError as e:
             gen = _process_bulk_chunk_error(
@@ -491,9 +394,7 @@ def streaming_bulk(
         def expand_action_with_meta(
             data: _TYPE_BULK_ACTION_WITH_META,
         ) -> _TYPE_BULK_ACTION_HEADER_WITH_META_AND_BODY:
-            if isinstance(data, BulkMeta):
-                return data, None
-            return expand_action_callback(data)
+            pass
 
         bulk_data: List[
             Union[
@@ -537,15 +438,11 @@ def streaming_bulk(
                     ):
                         if not ok:
                             action, info = info.popitem()
-                            # retry if retries enabled, we are not in the last attempt,
-                            # and status in retry_on_status (defaulting to 429)
                             if (
                                 max_retries
                                 and info["status"] in retry_on_status
                                 and (attempt + 1) <= max_retries
                             ):
-                                # _process_bulk_chunk expects bytes so we need to
-                                # re-serialize the data
                                 to_retry.extend(map(serializer.dumps, data))
                                 to_retry_data.append(data)
                             else:
@@ -554,14 +451,11 @@ def streaming_bulk(
                             yield ok, info
 
                 except ApiError as e:
-                    # suppress any status in retry_on_status (429 by default)
-                    # since we will retry them
                     if attempt == max_retries or e.status_code not in retry_on_status:
                         raise
                 else:
                     if not to_retry:
                         break
-                    # retry only subset of documents that didn't succeed
                     bulk_actions, bulk_data = to_retry, to_retry_data
 
 
@@ -603,15 +497,12 @@ def bulk(
     """
     success, failed = 0, 0
 
-    # list of errors to be collected is not stats_only
     errors = []
 
-    # make streaming_bulk yield successful results so we can count them
     kwargs["yield_ok"] = True
     for ok, item in streaming_bulk(
         client, actions, ignore_status=ignore_status, span_name="helpers.bulk", *args, **kwargs  # type: ignore[misc]
     ):
-        # go through request-response pairs and detect failures
         if not ok:
             if not stats_only:
                 errors.append(item)
@@ -637,81 +528,7 @@ def parallel_bulk(
     *args: Any,
     **kwargs: Any,
 ) -> Iterable[Tuple[bool, Any]]:
-    """
-    Parallel version of the bulk helper run in multiple threads at once.
-
-    :arg client: instance of :class:`~elasticsearch.Elasticsearch` to use
-    :arg actions: iterator containing the actions
-    :arg thread_count: size of the threadpool to use for the bulk requests
-    :arg chunk_size: number of docs in one chunk sent to es (default: 500)
-    :arg max_chunk_bytes: the maximum size of the request in bytes (default: 100MB)
-    :arg flush_after_seconds: time in seconds after which a chunk is written even
-        if hasn't reached `chunk_size` or `max_chunk_bytes`. Set to 0 to not use a
-        timeout-based flush. (default: 0)
-    :arg raise_on_error: raise ``BulkIndexError`` containing errors (as `.errors`)
-        from the execution of the last chunk when some occur. By default we raise.
-    :arg raise_on_exception: if ``False`` then don't propagate exceptions from
-        call to ``bulk`` and just report the items that failed as failed.
-    :arg expand_action_callback: callback executed on each action passed in,
-        should return a tuple containing the action line and the data line
-        (`None` if data line should be omitted).
-    :arg queue_size: size of the task queue between the main thread (producing
-        chunks to send) and the processing threads.
-    :arg ignore_status: list of HTTP status code that you want to ignore
-    """
-    # Avoid importing multiprocessing unless parallel_bulk is used
-    # to avoid exceptions on restricted environments like App Engine
-    from multiprocessing.pool import ThreadPool
-
-    expanded_actions = map(expand_action_callback, actions)
-    serializer = client.transport.serializers.get_serializer("application/json")
-
-    class BlockingPool(ThreadPool):
-        def _setup_queues(self) -> None:
-            super()._setup_queues()  # type: ignore[misc]
-            # The queue must be at least the size of the number of threads to
-            # prevent hanging when inserting sentinel values during teardown.
-            self._inqueue: queue.Queue[
-                Tuple[
-                    List[
-                        Union[
-                            Tuple[Dict[str, Any]], Tuple[Dict[str, Any], Dict[str, Any]]
-                        ]
-                    ],
-                    List[bytes],
-                ]
-            ] = queue.Queue(max(queue_size, thread_count))
-            self._quick_put = self._inqueue.put
-
-    with client._otel.helpers_span("helpers.parallel_bulk") as otel_span:
-        pool = BlockingPool(thread_count)
-
-        try:
-            for result in pool.imap(
-                lambda bulk_chunk: list(
-                    _process_bulk_chunk(
-                        client,
-                        bulk_chunk[1],
-                        bulk_chunk[0],
-                        otel_span=otel_span,
-                        ignore_status=ignore_status,  # type: ignore[misc]
-                        *args,
-                        **kwargs,
-                    )
-                ),
-                _chunk_actions(
-                    expanded_actions,
-                    chunk_size,
-                    max_chunk_bytes,
-                    flush_after_seconds,
-                    serializer,
-                ),
-            ):
-                yield from result
-
-        finally:
-            pool.close()
-            pool.join()
+    pass
 
 
 def pack_dense_vector(vector: Union["np.ndarray", Sequence[float]]) -> str:
@@ -786,8 +603,6 @@ def scan(
         query["sort"] = "_doc"
 
     def pop_transport_kwargs(kw: MutableMapping[str, Any]) -> Dict[str, Any]:
-        # Grab options that should be propagated to every
-        # API call within this helper instead of just 'search()'
         transport_kwargs = {}
         for key in (
             "headers",
@@ -811,8 +626,6 @@ def scan(
     )
     client._client_meta = (("h", "s"),)
 
-    # Setting query={"from": ...} would make 'from' be used
-    # as a keyword argument instead of 'from_'. We handle that here.
     def normalize_from_keyword(kw: MutableMapping[str, Any]) -> None:
         if "from" in kw:
             kw["from_"] = kw.pop("from")
@@ -826,7 +639,6 @@ def scan(
         search_kwargs["size"] = size
         resp = client.search(**search_kwargs)
 
-    # Try the old deprecated way if we fail immediately on parameters.
     except TypeError:
         search_kwargs = kwargs.copy()
         search_kwargs["scroll"] = scroll
@@ -844,13 +656,11 @@ def scan(
         while scroll_id and resp["hits"]["hits"]:
             yield from resp["hits"]["hits"]
 
-            # Default to 0 if the value isn't included in the response
             shards_info: Dict[str, int] = resp["_shards"]
             shards_successful = shards_info.get("successful", 0)
             shards_skipped = shards_info.get("skipped", 0)
             shards_total = shards_info.get("total", 0)
 
-            # check if we have any errors
             if (shards_successful + shards_skipped) < shards_total:
                 shards_message = "Scroll request has only succeeded on %d (+%d skipped) shards out of %d."
                 logger.warning(
@@ -943,7 +753,6 @@ def reindex(
 
     is_data_stream = False
     try:
-        # Verify if the target_index is data stream or index
         data_streams = target_client.indices.get_data_stream(
             name=target_index, expand_wildcards="all"
         )
@@ -952,7 +761,6 @@ def reindex(
             for data_stream in data_streams["data_streams"]
         )
     except (TransportError, KeyError, NotFoundError):
-        # If its not data stream, might be index
         pass
 
     if is_data_stream:

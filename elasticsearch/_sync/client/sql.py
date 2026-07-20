@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import typing as t
 
@@ -38,43 +22,7 @@ class SqlClient(NamespacedClient):
         pretty: t.Optional[bool] = None,
         body: t.Optional[t.Dict[str, t.Any]] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Clear an SQL search cursor.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-sql-clear-cursor>`_
-
-        :param cursor: Cursor to clear.
-        """
-        if cursor is None and body is None:
-            raise ValueError("Empty value passed for parameter 'cursor'")
-        __path_parts: t.Dict[str, str] = {}
-        __path = "/_sql/close"
-        __query: t.Dict[str, t.Any] = {}
-        __body: t.Dict[str, t.Any] = body if body is not None else {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        if not __body:
-            if cursor is not None:
-                __body["cursor"] = cursor
-        __headers = {"accept": "application/json", "content-type": "application/json"}
-        return self.perform_request(  # type: ignore[return-value]
-            "POST",
-            __path,
-            params=__query,
-            headers=__headers,
-            body=__body,
-            endpoint_id="sql.clear_cursor",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters()
     def delete_async(
@@ -86,45 +34,7 @@ class SqlClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Delete an async SQL search.</p>
-          <p>Delete an async SQL search or a stored synchronous SQL search.
-          If the search is still running, the API cancels it.</p>
-          <p>If the Elasticsearch security features are enabled, only the following users can use this API to delete a search:</p>
-          <ul>
-          <li>Users with the <code>cancel_task</code> cluster privilege.</li>
-          <li>The user who first submitted the search.</li>
-          </ul>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-sql-delete-async>`_
-
-        :param id: The identifier for the search.
-        """
-        if id in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'id'")
-        __path_parts: t.Dict[str, str] = {"id": _quote(id)}
-        __path = f'/_sql/async/delete/{__path_parts["id"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return self.perform_request(  # type: ignore[return-value]
-            "DELETE",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="sql.delete_async",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters()
     def get_async(
@@ -142,58 +52,7 @@ class SqlClient(NamespacedClient):
             t.Union[str, t.Literal[-1], t.Literal[0]]
         ] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Get async SQL search results.</p>
-          <p>Get the current status and available results for an async SQL search or stored synchronous SQL search.</p>
-          <p>If the Elasticsearch security features are enabled, only the user who first submitted the SQL search can retrieve the search using this API.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-sql-get-async>`_
-
-        :param id: The identifier for the search.
-        :param delimiter: The separator for CSV results. The API supports this parameter
-            only for CSV responses.
-        :param format: The format for the response. You must specify a format using this
-            parameter or the `Accept` HTTP header. If you specify both, the API uses
-            this parameter.
-        :param keep_alive: The retention period for the search and its results. It defaults
-            to the `keep_alive` period for the original SQL search.
-        :param wait_for_completion_timeout: The period to wait for complete results.
-            It defaults to no timeout, meaning the request waits for complete search
-            results.
-        """
-        if id in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'id'")
-        __path_parts: t.Dict[str, str] = {"id": _quote(id)}
-        __path = f'/_sql/async/{__path_parts["id"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if delimiter is not None:
-            __query["delimiter"] = delimiter
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if format is not None:
-            __query["format"] = format
-        if human is not None:
-            __query["human"] = human
-        if keep_alive is not None:
-            __query["keep_alive"] = keep_alive
-        if pretty is not None:
-            __query["pretty"] = pretty
-        if wait_for_completion_timeout is not None:
-            __query["wait_for_completion_timeout"] = wait_for_completion_timeout
-        __headers = {"accept": "application/json"}
-        return self.perform_request(  # type: ignore[return-value]
-            "GET",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="sql.get_async",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters()
     def get_async_status(
@@ -205,39 +64,7 @@ class SqlClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Get the async SQL search status.</p>
-          <p>Get the current status of an async SQL search or a stored synchronous SQL search.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-sql-get-async-status>`_
-
-        :param id: The identifier for the search.
-        """
-        if id in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'id'")
-        __path_parts: t.Dict[str, str] = {"id": _quote(id)}
-        __path = f'/_sql/async/status/{__path_parts["id"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return self.perform_request(  # type: ignore[return-value]
-            "GET",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="sql.get_async_status",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_fields=(
@@ -427,51 +254,4 @@ class SqlClient(NamespacedClient):
         time_zone: t.Optional[str] = None,
         body: t.Optional[t.Dict[str, t.Any]] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Translate SQL into Elasticsearch queries.</p>
-          <p>Translate an SQL search into a search API request containing Query DSL.
-          It accepts the same request body parameters as the SQL search API, excluding <code>cursor</code>.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-sql-translate>`_
-
-        :param query: The SQL query to run.
-        :param fetch_size: The maximum number of rows (or entries) to return in one response.
-        :param filter: The Elasticsearch query DSL for additional filtering.
-        :param time_zone: The ISO-8601 time zone ID for the search.
-        """
-        if query is None and body is None:
-            raise ValueError("Empty value passed for parameter 'query'")
-        __path_parts: t.Dict[str, str] = {}
-        __path = "/_sql/translate"
-        __query: t.Dict[str, t.Any] = {}
-        __body: t.Dict[str, t.Any] = body if body is not None else {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        if not __body:
-            if query is not None:
-                __body["query"] = query
-            if fetch_size is not None:
-                __body["fetch_size"] = fetch_size
-            if filter is not None:
-                __body["filter"] = filter
-            if time_zone is not None:
-                __body["time_zone"] = time_zone
-        __headers = {"accept": "application/json", "content-type": "application/json"}
-        return self.perform_request(  # type: ignore[return-value]
-            "POST",
-            __path,
-            params=__query,
-            headers=__headers,
-            body=__body,
-            endpoint_id="sql.translate",
-            path_parts=__path_parts,
-        )
+        pass

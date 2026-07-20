@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import collections.abc
 import copy
@@ -55,11 +39,6 @@ _S = TypeVar("_S", bound=SupportsClone)
 
 
 class QueryProxy(Generic[_S]):
-    """
-    Simple proxy around DSL objects (queries) that can be called
-    (to add query/post_filter) and also allows attribute access which is proxied to
-    the wrapped query.
-    """
 
     def __init__(self, search: _S, attr_name: str):
         self._search = search
@@ -77,15 +56,12 @@ class QueryProxy(Generic[_S]):
         """
         s = self._search._clone()
 
-        # we cannot use self._proxied since we just cloned self._search and
-        # need to access the new self on the clone
         proxied = getattr(s, self._attr_name)
         if proxied._proxied is None:
             proxied._proxied = Q(*args, **kwargs)
         else:
             proxied._proxied &= Q(*args, **kwargs)
 
-        # always return search to be chainable
         return s
 
     def __getattr__(self, attr_name: str) -> Any:
@@ -106,13 +82,6 @@ class QueryProxy(Generic[_S]):
 
 
 class ProxyDescriptor(Generic[_S]):
-    """
-    Simple descriptor to enable setting of queries and filters as:
-
-        s = Search()
-        s.query = Q(...)
-
-    """
 
     def __init__(self, name: str):
         self._attr_name = f"_{name}_proxy"
@@ -181,20 +150,7 @@ class Request(Generic[_R]):
         return self._clone()
 
     def params(self, **kwargs: Any) -> Self:
-        """
-        Specify query params to be used when executing the search. All the
-        keyword arguments will override the current values. See
-        https://elasticsearch-py.readthedocs.io/en/latest/api/elasticsearch.html#elasticsearch.Elasticsearch.search
-        for all available parameters.
-
-        Example::
-
-            s = Search()
-            s = s.params(routing='user-1', preference='local')
-        """
-        s = self._clone()
-        s._params.update(kwargs)
-        return s
+        pass
 
     def index(self, *index: Union[str, List[str], Tuple[str, ...]]) -> Self:
         """
@@ -206,7 +162,6 @@ class Request(Generic[_R]):
             s = s.index('twitter-2015.01.01', 'twitter-2015.01.02')
             s = s.index(['twitter-2015.01.01', 'twitter-2015.01.02'])
         """
-        # .index() resets
         s = self._clone()
         if not index:
             s._index = None
@@ -289,54 +244,13 @@ class Request(Generic[_R]):
     def doc_type(
         self, *doc_type: Union[type, str], **kwargs: Callable[[AttrDict[Any]], Any]
     ) -> Self:
-        """
-        Set the type to search through. You can supply a single value or
-        multiple. Values can be strings or subclasses of ``Document``.
-
-        You can also pass in any keyword arguments, mapping a doc_type to a
-        callback that should be used instead of the Hit class.
-
-        If no doc_type is supplied any information stored on the instance will
-        be erased.
-
-        Example:
-
-            s = Search().doc_type('product', 'store', User, custom=my_callback)
-        """
-        # .doc_type() resets
-        s = self._clone()
-        if not doc_type and not kwargs:
-            s._doc_type = []
-            s._doc_type_map = {}
-        else:
-            s._doc_type.extend(doc_type)
-            s._doc_type.extend(kwargs.keys())
-            s._doc_type_map.update(kwargs)
-        return s
+        pass
 
     def using(self, client: AnyUsingType) -> Self:
-        """
-        Associate the search request with an elasticsearch client. A fresh copy
-        will be returned with current instance remaining unchanged.
-
-        :arg client: an instance of ``elasticsearch.Elasticsearch`` to use or
-            an alias to look up in ``elasticsearch.dsl.connections``
-
-        """
-        s = self._clone()
-        s._using = client
-        return s
+        pass
 
     def extra(self, **kwargs: Any) -> Self:
-        """
-        Add extra keys to the request body. Mostly here for backwards
-        compatibility.
-        """
-        s = self._clone()
-        if "from_" in kwargs:
-            kwargs["from"] = kwargs.pop("from_")
-        s._extra.update(kwargs)
-        return s
+        pass
 
     def _clone(self) -> Self:
         s = self.__class__(
@@ -390,16 +304,10 @@ class SearchBase(Request[_R]):
         self._post_filter_proxy = QueryProxy(self, "post_filter")
 
     def filter(self, *args: Any, **kwargs: Any) -> Self:
-        """
-        Add a query in filter context.
-        """
-        return self.query(Bool(filter=[Q(*args, **kwargs)]))
+        pass
 
     def exclude(self, *args: Any, **kwargs: Any) -> Self:
-        """
-        Add a negative query in filter context.
-        """
-        return self.query(Bool(filter=[~Q(*args, **kwargs)]))
+        pass
 
     def __getitem__(self, n: Union[int, slice]) -> Self:
         """
@@ -417,13 +325,11 @@ class SearchBase(Request[_R]):
         s = self._clone()
 
         if isinstance(n, slice):
-            # If negative slicing, abort.
             if n.start and n.start < 0 or n.stop and n.stop < 0:
                 raise ValueError("Search does not support negative slicing.")
             slice_start = n.start
             slice_stop = n.stop
         else:  # This is an index lookup, equivalent to slicing by [n:n+1].
-            # If negative index, abort.
             if n < 0:
                 raise ValueError("Search does not support negative indexing.")
             slice_start = n
@@ -451,25 +357,7 @@ class SearchBase(Request[_R]):
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> Self:
-        """
-        Construct a new `Search` instance from a raw dict containing the search
-        body. Useful when migrating from raw dictionaries.
-
-        Example::
-
-            s = Search.from_dict({
-                "query": {
-                    "bool": {
-                        "must": [...]
-                    }
-                },
-                "aggs": {...}
-            })
-            s = s.filter('term', published=True)
-        """
-        s = cls()
-        s.update_from_dict(d)
-        return s
+        pass
 
     def _clone(self) -> Self:
         """
@@ -492,7 +380,6 @@ class SearchBase(Request[_R]):
         for x in ("query", "post_filter"):
             getattr(s, x)._proxied = getattr(self, x)._proxied
 
-        # copy top-level bucket definitions
         if self.aggs._params.get("aggs"):
             s.aggs._params = {"aggs": self.aggs._params["aggs"].copy()}
         return s
@@ -506,75 +393,10 @@ class SearchBase(Request[_R]):
         return s
 
     def update_from_dict(self, d: Dict[str, Any]) -> Self:
-        """
-        Apply options from a serialized body to the current instance. Modifies
-        the object in-place. Used mostly by ``from_dict``.
-        """
-        d = d.copy()
-        if "query" in d:
-            self.query._proxied = Q(d.pop("query"))
-        if "post_filter" in d:
-            self.post_filter._proxied = Q(d.pop("post_filter"))
-
-        aggs = d.pop("aggs", d.pop("aggregations", {}))
-        if aggs:
-            self.aggs._params = {
-                "aggs": {name: A(value) for (name, value) in aggs.items()}
-            }
-        if "knn" in d:
-            self._knn = d.pop("knn")
-            if isinstance(self._knn, dict):
-                self._knn = [self._knn]
-        if "rank" in d:
-            self._rank = d.pop("rank")
-        if "collapse" in d:
-            self._collapse = d.pop("collapse")
-        if "sort" in d:
-            self._sort = d.pop("sort")
-        if "_source" in d:
-            self._source = d.pop("_source")
-        if "highlight" in d:
-            high = d.pop("highlight").copy()
-            self._highlight = high.pop("fields")
-            self._highlight_opts = high
-        if "suggest" in d:
-            self._suggest = d.pop("suggest")
-            if "text" in self._suggest:
-                text = self._suggest.pop("text")
-                for s in self._suggest.values():
-                    s.setdefault("text", text)
-        if "script_fields" in d:
-            self._script_fields = d.pop("script_fields")
-        self._extra.update(d)
-        return self
+        pass
 
     def script_fields(self, **kwargs: Any) -> Self:
-        """
-        Define script fields to be calculated on hits. See
-        https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-script-fields.html
-        for more details.
-
-        Example::
-
-            s = Search()
-            s = s.script_fields(times_two="doc['field'].value * 2")
-            s = s.script_fields(
-                times_three={
-                    'script': {
-                        'lang': 'painless',
-                        'source': "doc['field'].value * params.n",
-                        'params': {'n': 3}
-                    }
-                }
-            )
-
-        """
-        s = self._clone()
-        for name in kwargs:
-            if isinstance(kwargs[name], str):
-                kwargs[name] = {"script": kwargs[name]}
-        s._script_fields.update(kwargs)
-        return s
+        pass
 
     def knn(
         self,
@@ -588,77 +410,10 @@ class SearchBase(Request[_R]):
         similarity: Optional[float] = None,
         inner_hits: Optional[Dict[str, Any]] = None,
     ) -> Self:
-        """
-        Add a k-nearest neighbor (kNN) search.
-
-        :arg field: the vector field to search against as a string or document class attribute
-        :arg k: number of nearest neighbors to return as top hits
-        :arg num_candidates: number of nearest neighbor candidates to consider per shard
-        :arg query_vector: the vector to search for
-        :arg query_vector_builder: A dictionary indicating how to build a query vector
-        :arg boost: A floating-point boost factor for kNN scores
-        :arg filter: query to filter the documents that can match
-        :arg similarity: the minimum similarity required for a document to be considered a match, as a float value
-        :arg inner_hits: retrieve hits from nested field
-
-        Example::
-
-            s = Search()
-            s = s.knn(field='embedding', k=5, num_candidates=10, query_vector=vector,
-                      filter=Q('term', category='blog')))
-        """
-        s = self._clone()
-        s._knn.append(
-            {
-                "field": str(field),  # str() is for InstrumentedField instances
-                "k": k,
-                "num_candidates": num_candidates,
-            }
-        )
-        if query_vector is None and query_vector_builder is None:
-            raise ValueError("one of query_vector and query_vector_builder is required")
-        if query_vector is not None and query_vector_builder is not None:
-            raise ValueError(
-                "only one of query_vector and query_vector_builder must be given"
-            )
-        if query_vector is not None:
-            s._knn[-1]["query_vector"] = cast(Any, query_vector)
-        if query_vector_builder is not None:
-            s._knn[-1]["query_vector_builder"] = query_vector_builder
-        if boost is not None:
-            s._knn[-1]["boost"] = boost
-        if filter is not None:
-            if isinstance(filter, Query):
-                s._knn[-1]["filter"] = filter.to_dict()
-            else:
-                s._knn[-1]["filter"] = filter
-        if similarity is not None:
-            s._knn[-1]["similarity"] = similarity
-        if inner_hits is not None:
-            s._knn[-1]["inner_hits"] = inner_hits
-        return s
+        pass
 
     def rank(self, rrf: Optional[Union[bool, Dict[str, Any]]] = None) -> Self:
-        """
-        Defines a method for combining and ranking results sets from a combination
-        of searches. Requires a minimum of 2 results sets.
-
-        :arg rrf: Set to ``True`` or an options dictionary to set the rank method to reciprocal rank fusion (RRF).
-
-        Example::
-
-            s = Search()
-            s = s.query('match', content='search text')
-            s = s.knn(field='embedding', k=5, num_candidates=10, query_vector=vector)
-            s = s.rank(rrf=True)
-
-        Note: This option is in technical preview and may change in the future. The syntax will likely change before GA.
-        """
-        s = self._clone()
-        s._rank = {}
-        if rrf is not None and rrf is not False:
-            s._rank["rrf"] = {} if rrf is True else rrf
-        return s
+        pass
 
     def source(
         self,
@@ -731,13 +486,8 @@ class SearchBase(Request[_R]):
             if isinstance(fields, dict):
                 return {k: ensure_strings(v) for k, v in fields.items()}
             elif isinstance(fields, bool):
-                # boolean settings should stay the way they are
                 return fields
             elif not isinstance(fields, (str, InstrumentedField)):
-                # we assume that if `fields` is not a any of [dict, str,
-                # InstrumentedField] then it is an iterable of strings or
-                # InstrumentedFields, so we convert them to a plain list of
-                # strings
                 return [str(f) for f in fields]
             else:
                 return str(fields)
@@ -764,42 +514,7 @@ class SearchBase(Request[_R]):
     def sort(
         self, *keys: Union[str, "InstrumentedField", Dict[str, Dict[str, str]]]
     ) -> Self:
-        """
-        Add sorting information to the search request. If called without
-        arguments it will remove all sort requirements. Otherwise it will
-        replace them. Acceptable arguments are::
-
-            'some.field'
-            '-some.other.field'
-            {'different.field': {'any': 'dict'}}
-
-        so for example::
-
-            s = Search().sort(
-                'category',
-                '-title',
-                {"price" : {"order" : "asc", "mode" : "avg"}}
-            )
-
-        will sort by ``category``, ``title`` (in descending order) and
-        ``price`` in ascending order using the ``avg`` mode.
-
-        The API returns a copy of the Search object and can thus be chained.
-        """
-        s = self._clone()
-        s._sort = []
-        for k in keys:
-            if not isinstance(k, dict):
-                sort_field = str(k)
-                if sort_field.startswith("-"):
-                    if sort_field[1:] == "_score":
-                        raise IllegalOperation("Sorting by `-_score` is not allowed.")
-                    s._sort.append({sort_field[1:]: {"order": "desc"}})
-                else:
-                    s._sort.append(sort_field)
-            else:
-                s._sort.append(k)
-        return s
+        pass
 
     def collapse(
         self,
@@ -807,79 +522,15 @@ class SearchBase(Request[_R]):
         inner_hits: Optional[Dict[str, Any]] = None,
         max_concurrent_group_searches: Optional[int] = None,
     ) -> Self:
-        """
-        Add collapsing information to the search request.
-        If called without providing ``field``, it will remove all collapse
-        requirements, otherwise it will replace them with the provided
-        arguments.
-        The API returns a copy of the Search object and can thus be chained.
-        """
-        s = self._clone()
-        s._collapse = {}
-
-        if field is None:
-            return s
-
-        s._collapse["field"] = str(field)
-        if inner_hits:
-            s._collapse["inner_hits"] = inner_hits
-        if max_concurrent_group_searches:
-            s._collapse["max_concurrent_group_searches"] = max_concurrent_group_searches
-        return s
+        pass
 
     def highlight_options(self, **kwargs: Any) -> Self:
-        """
-        Update the global highlighting options used for this request. For
-        example::
-
-            s = Search()
-            s = s.highlight_options(order='score')
-        """
-        s = self._clone()
-        s._highlight_opts.update(kwargs)
-        return s
+        pass
 
     def highlight(
         self, *fields: Union[str, "InstrumentedField"], **kwargs: Any
     ) -> Self:
-        """
-        Request highlighting of some fields. All keyword arguments passed in will be
-        used as parameters for all the fields in the ``fields`` parameter. Example::
-
-            Search().highlight('title', 'body', fragment_size=50)
-
-        will produce the equivalent of::
-
-            {
-                "highlight": {
-                    "fields": {
-                        "body": {"fragment_size": 50},
-                        "title": {"fragment_size": 50}
-                    }
-                }
-            }
-
-        If you want to have different options for different fields
-        you can call ``highlight`` twice::
-
-            Search().highlight('title', fragment_size=50).highlight('body', fragment_size=100)
-
-        which will produce::
-
-            {
-                "highlight": {
-                    "fields": {
-                        "body": {"fragment_size": 100},
-                        "title": {"fragment_size": 50}
-                    }
-                }
-            }
-
-        """
-        s = self._clone()
-        for f in fields:
-            s._highlight[str(f)] = kwargs
-        return s
+        pass
 
     def suggest(
         self,
@@ -888,70 +539,10 @@ class SearchBase(Request[_R]):
         regex: Optional[str] = None,
         **kwargs: Any,
     ) -> Self:
-        """
-        Add a suggestions request to the search.
-
-        :arg name: name of the suggestion
-        :arg text: text to suggest on
-
-        All keyword arguments will be added to the suggestions body. For example::
-
-            s = Search()
-            s = s.suggest('suggestion-1', 'Elasticsearch', term={'field': 'body'})
-
-        # regex query for Completion Suggester
-            s = Search()
-            s = s.suggest('suggestion-1', regex='py[thon|py]', completion={'field': 'body'})
-        """
-        if text is None and regex is None:
-            raise ValueError('You have to pass "text" or "regex" argument.')
-        if text and regex:
-            raise ValueError('You can only pass either "text" or "regex" argument.')
-        if regex and "completion" not in kwargs:
-            raise ValueError(
-                '"regex" argument must be passed with "completion" keyword argument.'
-            )
-
-        s = self._clone()
-        if regex:
-            s._suggest[name] = {"regex": regex}
-        elif text:
-            if "completion" in kwargs:
-                s._suggest[name] = {"prefix": text}
-            else:
-                s._suggest[name] = {"text": text}
-        s._suggest[name].update(kwargs)
-        return s
+        pass
 
     def search_after(self) -> Self:
-        """
-        Return a ``Search`` instance that retrieves the next page of results.
-
-        This method provides an easy way to paginate a long list of results using
-        the ``search_after`` option. For example::
-
-            page_size = 20
-            s = Search()[:page_size].sort("date")
-
-            while True:
-                # get a page of results
-                r = await s.execute()
-
-                # do something with this page of results
-
-                # exit the loop if we reached the end
-                if len(r.hits) < page_size:
-                    break
-
-                # get a search object with the next page of results
-                s = s.search_after()
-
-        Note that the ``search_after`` option requires the search to have an
-        explicit ``sort`` order.
-        """
-        if not hasattr(self, "_response"):
-            raise ValueError("A search must be executed before using search_after")
-        return cast(Self, self._response.search_after())
+        pass
 
     def to_dict(self, count: bool = False, **kwargs: Any) -> Dict[str, Any]:
         """
@@ -977,7 +568,6 @@ class SearchBase(Request[_R]):
         if self._rank:
             d["rank"] = self._rank
 
-        # count request doesn't care for sorting and other things
         if not count:
             if self.post_filter:
                 d["post_filter"] = recursive_to_dict(self.post_filter.to_dict())
@@ -1011,10 +601,6 @@ class SearchBase(Request[_R]):
 
 
 class MultiSearchBase(Request[_R]):
-    """
-    Combine multiple :class:`~elasticsearch.dsl.Search` objects into a single
-    request.
-    """
 
     def __init__(self, **kwargs: Any):
         super().__init__(**kwargs)

@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import typing as t
 
@@ -35,42 +19,7 @@ class EqlClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Delete an async EQL search.</p>
-          <p>Delete an async EQL search or a stored synchronous EQL search.
-          The API also deletes results for the search.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-eql-delete>`_
-
-        :param id: Identifier for the search to delete. A search ID is provided in the
-            EQL search API's response for an async search. A search ID is also provided
-            if the request’s `keep_on_completion` parameter is `true`.
-        """
-        if id in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'id'")
-        __path_parts: t.Dict[str, str] = {"id": _quote(id)}
-        __path = f'/_eql/search/{__path_parts["id"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "DELETE",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="eql.delete",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters()
     async def get(
@@ -140,39 +89,7 @@ class EqlClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Get the async EQL status.</p>
-          <p>Get the current status for an async EQL search or a stored synchronous EQL search without returning results.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-eql-get-status>`_
-
-        :param id: Identifier for the search.
-        """
-        if id in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'id'")
-        __path_parts: t.Dict[str, str] = {"id": _quote(id)}
-        __path = f'/_eql/search/status/{__path_parts["id"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "GET",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="eql.get_status",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_fields=(

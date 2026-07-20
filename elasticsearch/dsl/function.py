@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import collections.abc
 from copy import deepcopy
@@ -49,45 +33,7 @@ def SF(
     name_or_sf: Union[str, "ScoreFunction", MutableMapping[str, Any]],
     **params: Any,
 ) -> "ScoreFunction":
-    # {"script_score": {"script": "_score"}, "filter": {}}
-    if isinstance(name_or_sf, collections.abc.MutableMapping):
-        if params:
-            raise ValueError("SF() cannot accept parameters when passing in a dict.")
-
-        kwargs: Dict[str, Any] = {}
-        sf = deepcopy(name_or_sf)
-        for k in ScoreFunction._param_defs:
-            if k in name_or_sf:
-                kwargs[k] = sf.pop(k)
-
-        # not sf, so just filter+weight, which used to be boost factor
-        sf_params = params
-        if not sf:
-            name = "boost_factor"
-        # {'FUNCTION': {...}}
-        elif len(sf) == 1:
-            name, sf_params = sf.popitem()
-        else:
-            raise ValueError(f"SF() got an unexpected fields in the dictionary: {sf!r}")
-
-        # boost factor special case, see elasticsearch #6343
-        if not isinstance(sf_params, collections.abc.Mapping):
-            sf_params = {"value": sf_params}
-
-        # mix known params (from _param_defs) and from inside the function
-        kwargs.update(sf_params)
-        return ScoreFunction.get_dsl_class(name)(**kwargs)
-
-    # ScriptScore(script="_score", filter=Q())
-    if isinstance(name_or_sf, ScoreFunction):
-        if params:
-            raise ValueError(
-                "SF() cannot accept parameters when passing in a ScoreFunction object."
-            )
-        return name_or_sf
-
-    # "script_score", script="_score", filter=Q()
-    return ScoreFunction.get_dsl_class(name_or_sf)(**params)
+    pass
 
 
 class ScoreFunction(DslBase):
@@ -102,7 +48,6 @@ class ScoreFunction(DslBase):
 
     def to_dict(self) -> Dict[str, Any]:
         d = super().to_dict()
-        # filter and query dicts should be at the same level as us
         for k in self._param_defs:
             if self.name is not None:
                 val = d[self.name]

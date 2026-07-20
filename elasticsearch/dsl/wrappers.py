@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import operator
 from typing import (
@@ -105,11 +89,7 @@ class Range(AttrDict[RangeValT]):
 
     @property
     def upper(self) -> Union[Tuple[RangeValT, bool], Tuple[None, Literal[False]]]:
-        if "lt" in self._d_:
-            return self._d_["lt"], False
-        if "lte" in self._d_:
-            return self._d_["lte"], True
-        return None, False
+        pass
 
     @property
     def lower(self) -> Union[Tuple[RangeValT, bool], Tuple[None, Literal[False]]]:
@@ -121,11 +101,6 @@ class Range(AttrDict[RangeValT]):
 
 
 class AggregationRange(AttrDict[Any]):
-    """
-    :arg from: Start of the range (inclusive).
-    :arg key: Custom key to return the range with.
-    :arg to: End of the range (exclusive).
-    """
 
     def __init__(
         self,

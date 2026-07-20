@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import collections.abc
 from copy import deepcopy
@@ -39,8 +23,6 @@ from typing import (
 
 from elastic_transport.client_utils import DEFAULT
 
-# 'SF' looks unused but the test suite assumes it's available
-# from this module so others are liable to do so as well.
 from .function import SF  # noqa: F401
 from .function import ScoreFunction
 from .utils import DslBase
@@ -84,7 +66,6 @@ def Q(
     ] = "match_all",
     **params: Any,
 ) -> Union["Query", _T]:
-    # {"match": {"title": "python"}}
     if isinstance(name_or_query, collections.abc.MutableMapping):
         if params:
             raise ValueError("Q() cannot accept parameters when passing in a dict.")
@@ -96,7 +77,6 @@ def Q(
         name, q_params = deepcopy(name_or_query).popitem()
         return Query.get_dsl_class(name)(_expand__to_dot=False, **q_params)
 
-    # MatchAll()
     if isinstance(name_or_query, Query):
         if params:
             raise ValueError(
@@ -104,11 +84,9 @@ def Q(
             )
         return name_or_query
 
-    # s.query = Q('filtered', query=s.query)
     if hasattr(name_or_query, "_proxied"):
         return cast(QProxiedProtocol[_T], name_or_query)._proxied
 
-    # "match", title="python"
     return Query.get_dsl_class(name_or_query)(**params)
 
 
@@ -117,14 +95,11 @@ class Query(DslBase):
     _type_shortcut = staticmethod(Q)
     name: ClassVar[Optional[str]] = None
 
-    # Add type annotations for methods not defined in every subclass
     __ror__: ClassVar[Callable[["Query", "Query"], "Query"]]
     __radd__: ClassVar[Callable[["Query", "Query"], "Query"]]
     __rand__: ClassVar[Callable[["Query", "Query"], "Query"]]
 
     def __add__(self, other: "Query") -> "Query":
-        # make sure we give queries that know how to combine themselves
-        # preference
         if hasattr(other, "__radd__"):
             return other.__radd__(self)
         return Bool(must=[self, other])
@@ -133,42 +108,17 @@ class Query(DslBase):
         return Bool(must_not=[self])
 
     def __or__(self, other: "Query") -> "Query":
-        # make sure we give queries that know how to combine themselves
-        # preference
         if hasattr(other, "__ror__"):
             return other.__ror__(self)
         return Bool(should=[self, other])
 
     def __and__(self, other: "Query") -> "Query":
-        # make sure we give queries that know how to combine themselves
-        # preference
         if hasattr(other, "__rand__"):
             return other.__rand__(self)
         return Bool(must=[self, other])
 
 
 class Bool(Query):
-    """
-    matches documents matching boolean combinations of other queries.
-
-    :arg filter: The clause (query) must appear in matching documents.
-        However, unlike `must`, the score of the query will be ignored.
-    :arg minimum_should_match: Specifies the number or percentage of
-        `should` clauses returned documents must match.
-    :arg must: The clause (query) must appear in matching documents and
-        will contribute to the score.
-    :arg must_not: The clause (query) must not appear in the matching
-        documents. Because scoring is ignored, a score of `0` is returned
-        for all documents.
-    :arg should: The clause (query) should appear in the matching
-        document.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "bool"
     _param_defs = {
@@ -240,15 +190,9 @@ class Bool(Query):
 
     @property
     def _min_should_match(self) -> int:
-        return getattr(
-            self,
-            "minimum_should_match",
-            0 if not self.should or (self.must or self.filter) else 1,
-        )
+        pass
 
     def __invert__(self) -> Query:
-        # Because an empty Bool query is treated like
-        # MatchAll the inverse should be MatchNone
         if not any(chain(self.must, self.filter, self.should, self.must_not)):
             return MatchNone()
 
@@ -274,29 +218,22 @@ class Bool(Query):
             q.filter += other.filter
             q.should = []
 
-            # reset minimum_should_match as it will get calculated below
             if "minimum_should_match" in q._params:
                 del q._params["minimum_should_match"]
 
             for qx in (self, other):
                 min_should_match = qx._min_should_match
-                # TODO: percentages or negative numbers will fail here
-                # for now we report an error
                 if not isinstance(min_should_match, int) or min_should_match < 0:
                     raise ValueError(
                         "Can only combine queries with positive integer values for minimum_should_match"
                     )
-                # all subqueries are required
                 if len(qx.should) <= min_should_match:
                     q.must.extend(qx.should)
-                # not all of them are required, use it and remember min_should_match
                 elif not q.should:
                     q.minimum_should_match = min_should_match
                     q.should = qx.should
-                # all queries are optional, just extend should
                 elif q._min_should_match == 0 and min_should_match == 0:
                     q.should.extend(qx.should)
-                # not all are required, add a should list to the must with proper min_should_match
                 else:
                     q.must.append(
                         Bool(should=qx.should, minimum_should_match=min_should_match)
@@ -311,24 +248,6 @@ class Bool(Query):
 
 
 class Boosting(Query):
-    """
-    Returns documents matching a `positive` query while reducing the
-    relevance score of documents that also match a `negative` query.
-
-    :arg negative_boost: (required) Floating point number between 0 and
-        1.0 used to decrease the relevance scores of documents matching
-        the `negative` query.
-    :arg negative: (required) Query used to decrease the relevance score
-        of matching documents.
-    :arg positive: (required) Any returned documents must match this
-        query.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "boosting"
     _param_defs = {
@@ -357,10 +276,6 @@ class Boosting(Query):
 
 
 class Common(Query):
-    """
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "common"
 
@@ -379,33 +294,6 @@ class Common(Query):
 
 
 class CombinedFields(Query):
-    """
-    The `combined_fields` query supports searching multiple text fields as
-    if their contents had been indexed into one combined field.
-
-    :arg fields: (required) List of fields to search. Field wildcard
-        patterns are allowed. Only `text` fields are supported, and they
-        must all have the same search `analyzer`.
-    :arg query: (required) Text to search for in the provided `fields`.
-        The `combined_fields` query analyzes the provided text before
-        performing a search.
-    :arg auto_generate_synonyms_phrase_query: If true, match phrase
-        queries are automatically created for multi-term synonyms.
-        Defaults to `True` if omitted.
-    :arg operator: Boolean logic used to interpret text in the query
-        value. Defaults to `or` if omitted.
-    :arg minimum_should_match: Minimum number of clauses that must match
-        for a document to be returned.
-    :arg zero_terms_query: Indicates whether no documents are returned if
-        the analyzer removes all tokens, such as when using a `stop`
-        filter. Defaults to `none` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "combined_fields"
 
@@ -438,21 +326,6 @@ class CombinedFields(Query):
 
 
 class ConstantScore(Query):
-    """
-    Wraps a filter query and returns every matching document with a
-    relevance score equal to the `boost` parameter value.
-
-    :arg filter: (required) Filter query you wish to run. Any returned
-        documents must match this query. Filter queries do not calculate
-        relevance scores. To speed up performance, Elasticsearch
-        automatically caches frequently used filter queries.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "constant_score"
     _param_defs = {
@@ -471,26 +344,6 @@ class ConstantScore(Query):
 
 
 class DisMax(Query):
-    """
-    Returns documents matching one or more wrapped queries, called query
-    clauses or clauses. If a returned document matches multiple query
-    clauses, the `dis_max` query assigns the document the highest
-    relevance score from any matching clause, plus a tie breaking
-    increment for any additional matching subqueries.
-
-    :arg queries: (required) One or more query clauses. Returned documents
-        must match one or more of these queries. If a document matches
-        multiple queries, Elasticsearch uses the highest relevance score.
-    :arg tie_breaker: Floating point number between 0 and 1.0 used to
-        increase the relevance scores of documents matching multiple query
-        clauses.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "dis_max"
     _param_defs = {
@@ -512,35 +365,6 @@ class DisMax(Query):
 
 
 class DistanceFeature(Query):
-    """
-    Boosts the relevance score of documents closer to a provided origin
-    date or point. For example, you can use this query to give more weight
-    to documents closer to a certain date or location.
-
-    :arg origin: (required) Date or point of origin used to calculate
-        distances. If the `field` value is a `date` or `date_nanos` field,
-        the `origin` value must be a date. Date Math, such as `now-1h`, is
-        supported. If the field value is a `geo_point` field, the `origin`
-        value must be a geopoint.
-    :arg pivot: (required) Distance from the `origin` at which relevance
-        scores receive half of the `boost` value. If the `field` value is
-        a `date` or `date_nanos` field, the `pivot` value must be a time
-        unit, such as `1h` or `10d`. If the `field` value is a `geo_point`
-        field, the `pivot` value must be a distance unit, such as `1km` or
-        `12m`.
-    :arg field: (required) Name of the field used to calculate distances.
-        This field must meet the following criteria: be a `date`,
-        `date_nanos` or `geo_point` field; have an `index` mapping
-        parameter value of `true`, which is the default; have an
-        `doc_values` mapping parameter value of `true`, which is the
-        default.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "distance_feature"
 
@@ -560,17 +384,6 @@ class DistanceFeature(Query):
 
 
 class Exists(Query):
-    """
-    Returns documents that contain an indexed value for a field.
-
-    :arg field: (required) Name of the field you wish to search.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "exists"
 
@@ -586,29 +399,6 @@ class Exists(Query):
 
 
 class FunctionScore(Query):
-    """
-    The `function_score` enables you to modify the score of documents that
-    are retrieved by a query.
-
-    :arg boost_mode: Defines how he newly computed score is combined with
-        the score of the query Defaults to `multiply` if omitted.
-    :arg functions: One or more functions that compute a new score for
-        each document returned by the query.
-    :arg max_boost: Restricts the new score to not exceed the provided
-        limit.
-    :arg min_score: Excludes documents that do not meet the provided score
-        threshold.
-    :arg query: A query that determines the documents for which a new
-        score is computed.
-    :arg score_mode: Specifies how the computed scores are combined
-        Defaults to `multiply` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "function_score"
     _param_defs = {
@@ -653,13 +443,6 @@ class FunctionScore(Query):
 
 
 class Fuzzy(Query):
-    """
-    Returns documents that contain terms similar to the search term, as
-    measured by a Levenshtein edit distance.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "fuzzy"
 
@@ -676,26 +459,6 @@ class Fuzzy(Query):
 
 
 class GeoBoundingBox(Query):
-    """
-    Matches geo_point and geo_shape values that intersect a bounding box.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg type:
-    :arg validation_method: Set to `IGNORE_MALFORMED` to accept geo points
-        with invalid latitude or longitude. Set to `COERCE` to also try to
-        infer correct latitude or longitude. Defaults to `'strict'` if
-        omitted.
-    :arg ignore_unmapped: Set to `true` to ignore an unmapped field and
-        not match any documents for this query. Set to `false` to throw an
-        exception if the field is not mapped.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "geo_bounding_box"
 
@@ -734,32 +497,6 @@ class GeoBoundingBox(Query):
 
 
 class GeoDistance(Query):
-    """
-    Matches `geo_point` and `geo_shape` values within a given distance of
-    a geopoint.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg distance: (required) The radius of the circle centred on the
-        specified location. Points which fall into this circle are
-        considered to be matches.
-    :arg distance_type: How to compute the distance. Set to `plane` for a
-        faster calculation that's inaccurate on long distances and close
-        to the poles. Defaults to `'arc'` if omitted.
-    :arg validation_method: Set to `IGNORE_MALFORMED` to accept geo points
-        with invalid latitude or longitude. Set to `COERCE` to also try to
-        infer correct latitude or longitude. Defaults to `'strict'` if
-        omitted.
-    :arg ignore_unmapped: Set to `true` to ignore an unmapped field and
-        not match any documents for this query. Set to `false` to throw an
-        exception if the field is not mapped.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "geo_distance"
 
@@ -800,13 +537,6 @@ class GeoDistance(Query):
 
 
 class GeoGrid(Query):
-    """
-    Matches `geo_point` and `geo_shape` values that intersect a grid cell
-    from a GeoGrid aggregation.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "geo_grid"
 
@@ -823,18 +553,6 @@ class GeoGrid(Query):
 
 
 class GeoPolygon(Query):
-    """
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg validation_method:  Defaults to `'strict'` if omitted.
-    :arg ignore_unmapped:
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "geo_polygon"
 
@@ -866,22 +584,6 @@ class GeoPolygon(Query):
 
 
 class GeoShape(Query):
-    """
-    Filter documents indexed using either the `geo_shape` or the
-    `geo_point` type.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg ignore_unmapped: Set to `true` to ignore an unmapped field and
-        not match any documents for this query. Set to `false` to throw an
-        exception if the field is not mapped.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "geo_shape"
 
@@ -906,36 +608,6 @@ class GeoShape(Query):
 
 
 class HasChild(Query):
-    """
-    Returns parent documents whose joined child documents match a provided
-    query.
-
-    :arg query: (required) Query you wish to run on child documents of the
-        `type` field. If a child document matches the search, the query
-        returns the parent document.
-    :arg type: (required) Name of the child relationship mapped for the
-        `join` field.
-    :arg ignore_unmapped: Indicates whether to ignore an unmapped `type`
-        and not return any documents instead of an error.
-    :arg inner_hits: If defined, each search hit will contain inner hits.
-    :arg max_children: Maximum number of child documents that match the
-        query allowed for a returned parent document. If the parent
-        document exceeds this limit, it is excluded from the search
-        results.
-    :arg min_children: Minimum number of child documents that match the
-        query required to match the query for a returned parent document.
-        If the parent document does not meet this limit, it is excluded
-        from the search results.
-    :arg score_mode: Indicates how scores for matching child documents
-        affect the root parent document’s relevance score. Defaults to
-        `'none'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "has_child"
     _param_defs = {
@@ -973,29 +645,6 @@ class HasChild(Query):
 
 
 class HasParent(Query):
-    """
-    Returns child documents whose joined parent document matches a
-    provided query.
-
-    :arg parent_type: (required) Name of the parent relationship mapped
-        for the `join` field.
-    :arg query: (required) Query you wish to run on parent documents of
-        the `parent_type` field. If a parent document matches the search,
-        the query returns its child documents.
-    :arg ignore_unmapped: Indicates whether to ignore an unmapped
-        `parent_type` and not return any documents instead of an error.
-        You can use this parameter to query multiple indices that may not
-        contain the `parent_type`.
-    :arg inner_hits: If defined, each search hit will contain inner hits.
-    :arg score: Indicates whether the relevance score of a matching parent
-        document is aggregated into its child documents.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "has_parent"
     _param_defs = {
@@ -1027,18 +676,6 @@ class HasParent(Query):
 
 
 class Ids(Query):
-    """
-    Returns documents based on their IDs. This query uses document IDs
-    stored in the `_id` field.
-
-    :arg values: An array of document IDs.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "ids"
 
@@ -1054,12 +691,6 @@ class Ids(Query):
 
 
 class Intervals(Query):
-    """
-    Returns documents based on the order and proximity of matching terms.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "intervals"
 
@@ -1076,32 +707,6 @@ class Intervals(Query):
 
 
 class Knn(Query):
-    """
-    Finds the k nearest vectors to a query vector, as measured by a
-    similarity metric. knn query finds nearest vectors through approximate
-    search on indexed dense_vectors.
-
-    :arg field: (required) The name of the vector field to search against
-    :arg query_vector: The query vector
-    :arg query_vector_builder: The query vector builder. You must provide
-        a query_vector_builder or query_vector, but not both.
-    :arg num_candidates: The number of nearest neighbor candidates to
-        consider per shard
-    :arg visit_percentage: The percentage of vectors to explore per shard
-        while doing knn search with bbq_disk
-    :arg k: The final number of nearest neighbors to return as top hits
-    :arg filter: Filters for the kNN search query
-    :arg similarity: The minimum similarity for a vector to be considered
-        a match
-    :arg rescore_vector: Apply oversampling and rescoring to quantized
-        vectors
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "knn"
     _param_defs = {
@@ -1145,13 +750,6 @@ class Knn(Query):
 
 
 class Match(Query):
-    """
-    Returns documents that match a provided text, number, date or boolean
-    value. The provided text is analyzed before matching.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "match"
 
@@ -1168,16 +766,6 @@ class Match(Query):
 
 
 class MatchAll(Query):
-    """
-    Matches all documents, giving them all a `_score` of 1.0.
-
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "match_all"
 
@@ -1208,14 +796,6 @@ EMPTY_QUERY = MatchAll()
 
 
 class MatchBoolPrefix(Query):
-    """
-    Analyzes its input and constructs a `bool` query from the terms. Each
-    term except the last is used in a `term` query. The last term is used
-    in a prefix query.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "match_bool_prefix"
 
@@ -1234,16 +814,6 @@ class MatchBoolPrefix(Query):
 
 
 class MatchNone(Query):
-    """
-    Matches no documents.
-
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "match_none"
 
@@ -1271,12 +841,6 @@ class MatchNone(Query):
 
 
 class MatchPhrase(Query):
-    """
-    Analyzes the text and creates a phrase query out of the analyzed text.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "match_phrase"
 
@@ -1295,14 +859,6 @@ class MatchPhrase(Query):
 
 
 class MatchPhrasePrefix(Query):
-    """
-    Returns documents that contain the words of a provided text, in the
-    same order as provided. The last term of the provided text is treated
-    as a prefix, matching any words that begin with that term.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "match_phrase_prefix"
 
@@ -1321,56 +877,6 @@ class MatchPhrasePrefix(Query):
 
 
 class MoreLikeThis(Query):
-    """
-    Returns documents that are "like" a given set of documents.
-
-    :arg like: (required) Specifies free form text and/or a single or
-        multiple documents for which you want to find similar documents.
-    :arg analyzer: The analyzer that is used to analyze the free form
-        text. Defaults to the analyzer associated with the first field in
-        fields.
-    :arg boost_terms: Each term in the formed query could be further
-        boosted by their tf-idf score. This sets the boost factor to use
-        when using this feature. Defaults to deactivated (0).
-    :arg fail_on_unsupported_field: Controls whether the query should fail
-        (throw an exception) if any of the specified fields are not of the
-        supported types (`text` or `keyword`). Defaults to `True` if
-        omitted.
-    :arg fields: A list of fields to fetch and analyze the text from.
-        Defaults to the `index.query.default_field` index setting, which
-        has a default value of `*`.
-    :arg include: Specifies whether the input documents should also be
-        included in the search results returned.
-    :arg max_doc_freq: The maximum document frequency above which the
-        terms are ignored from the input document.
-    :arg max_query_terms: The maximum number of query terms that can be
-        selected. Defaults to `25` if omitted.
-    :arg max_word_length: The maximum word length above which the terms
-        are ignored. Defaults to unbounded (`0`).
-    :arg min_doc_freq: The minimum document frequency below which the
-        terms are ignored from the input document. Defaults to `5` if
-        omitted.
-    :arg minimum_should_match: After the disjunctive query has been
-        formed, this parameter controls the number of terms that must
-        match.
-    :arg min_term_freq: The minimum term frequency below which the terms
-        are ignored from the input document. Defaults to `2` if omitted.
-    :arg min_word_length: The minimum word length below which the terms
-        are ignored.
-    :arg routing:
-    :arg stop_words: An array of stop words. Any word in this set is
-        ignored.
-    :arg unlike: Used in combination with `like` to exclude documents that
-        match a set of terms.
-    :arg version:
-    :arg version_type:  Defaults to `'internal'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "more_like_this"
 
@@ -1481,54 +987,6 @@ class MoreLikeThis(Query):
 
 
 class MultiMatch(Query):
-    """
-    Enables you to search for a provided text, number, date or boolean
-    value across multiple fields. The provided text is analyzed before
-    matching.
-
-    :arg query: (required) Text, number, boolean value or date you wish to
-        find in the provided field.
-    :arg analyzer: Analyzer used to convert the text in the query value
-        into tokens.
-    :arg auto_generate_synonyms_phrase_query: If `true`, match phrase
-        queries are automatically created for multi-term synonyms.
-        Defaults to `True` if omitted.
-    :arg cutoff_frequency:
-    :arg fields: The fields to be queried. Defaults to the
-        `index.query.default_field` index settings, which in turn defaults
-        to `*`.
-    :arg fuzziness: Maximum edit distance allowed for matching.
-    :arg fuzzy_rewrite: Method used to rewrite the query.
-    :arg fuzzy_transpositions: If `true`, edits for fuzzy matching include
-        transpositions of two adjacent characters (for example, `ab` to
-        `ba`). Can be applied to the term subqueries constructed for all
-        terms but the final term. Defaults to `True` if omitted.
-    :arg lenient: If `true`, format-based errors, such as providing a text
-        query value for a numeric field, are ignored.
-    :arg max_expansions: Maximum number of terms to which the query will
-        expand. Defaults to `50` if omitted.
-    :arg minimum_should_match: Minimum number of clauses that must match
-        for a document to be returned.
-    :arg operator: Boolean logic used to interpret text in the query
-        value. Defaults to `'or'` if omitted.
-    :arg prefix_length: Number of beginning characters left unchanged for
-        fuzzy matching.
-    :arg slop: Maximum number of positions allowed between matching
-        tokens.
-    :arg tie_breaker: Determines how scores for each per-term blended
-        query and scores across groups are combined.
-    :arg type: How `the` multi_match query is executed internally.
-        Defaults to `'best_fields'` if omitted.
-    :arg zero_terms_query: Indicates whether no documents are returned if
-        the `analyzer` removes all tokens, such as when using a `stop`
-        filter. Defaults to `'none'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "multi_match"
 
@@ -1595,25 +1053,6 @@ class MultiMatch(Query):
 
 
 class Nested(Query):
-    """
-    Wraps another query to search nested fields. If an object matches the
-    search, the nested query returns the root parent document.
-
-    :arg path: (required) Path to the nested object you wish to search.
-    :arg query: (required) Query you wish to run on nested objects in the
-        path.
-    :arg ignore_unmapped: Indicates whether to ignore an unmapped path and
-        not return any documents instead of an error.
-    :arg inner_hits: If defined, each search hit will contain inner hits.
-    :arg score_mode: How scores for matching child objects affect the root
-        parent document’s relevance score. Defaults to `'avg'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "nested"
     _param_defs = {
@@ -1647,20 +1086,6 @@ class Nested(Query):
 
 
 class ParentId(Query):
-    """
-    Returns child documents joined to a specific parent document.
-
-    :arg id: ID of the parent document.
-    :arg ignore_unmapped: Indicates whether to ignore an unmapped `type`
-        and not return any documents instead of an error.
-    :arg type: Name of the child relationship mapped for the `join` field.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "parent_id"
 
@@ -1685,27 +1110,6 @@ class ParentId(Query):
 
 
 class Percolate(Query):
-    """
-    Matches queries stored in an index.
-
-    :arg field: (required) Field that holds the indexed queries. The field
-        must use the `percolator` mapping type.
-    :arg document: The source of the document being percolated.
-    :arg documents: An array of sources of the documents being percolated.
-    :arg id: The ID of a stored document to percolate.
-    :arg index: The index of a stored document to percolate.
-    :arg name: The suffix used for the `_percolator_document_slot` field
-        when multiple `percolate` queries are specified.
-    :arg preference: Preference used to fetch document to percolate.
-    :arg routing: Routing used to fetch document to percolate.
-    :arg version: The expected version of a stored document to percolate.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "percolate"
 
@@ -1742,23 +1146,6 @@ class Percolate(Query):
 
 
 class Pinned(Query):
-    """
-    Promotes selected documents to rank higher than those matching a given
-    query.
-
-    :arg organic: (required) Any choice of query used to rank documents
-        which will be ranked below the "pinned" documents.
-    :arg ids: Document IDs listed in the order they are to appear in
-        results. Required if `docs` is not specified.
-    :arg docs: Documents listed in the order they are to appear in
-        results. Required if `ids` is not specified.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "pinned"
     _param_defs = {
@@ -1783,12 +1170,6 @@ class Pinned(Query):
 
 
 class Prefix(Query):
-    """
-    Returns documents that contain a specific prefix in a provided field.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "prefix"
 
@@ -1805,71 +1186,6 @@ class Prefix(Query):
 
 
 class QueryString(Query):
-    """
-    Returns documents based on a provided query string, using a parser
-    with a strict syntax.
-
-    :arg query: (required) Query string you wish to parse and use for
-        search.
-    :arg allow_leading_wildcard: If `true`, the wildcard characters `*`
-        and `?` are allowed as the first character of the query string.
-        Defaults to `True` if omitted.
-    :arg analyzer: Analyzer used to convert text in the query string into
-        tokens.
-    :arg analyze_wildcard: If `true`, the query attempts to analyze
-        wildcard terms in the query string.
-    :arg auto_generate_synonyms_phrase_query: If `true`, match phrase
-        queries are automatically created for multi-term synonyms.
-        Defaults to `True` if omitted.
-    :arg default_field: Default field to search if no field is provided in
-        the query string. Supports wildcards (`*`). Defaults to the
-        `index.query.default_field` index setting, which has a default
-        value of `*`.
-    :arg default_operator: Default boolean logic used to interpret text in
-        the query string if no operators are specified. Defaults to `'or'`
-        if omitted.
-    :arg enable_position_increments: If `true`, enable position increments
-        in queries constructed from a `query_string` search. Defaults to
-        `True` if omitted.
-    :arg escape:
-    :arg fields: Array of fields to search. Supports wildcards (`*`).
-    :arg fuzziness: Maximum edit distance allowed for fuzzy matching.
-    :arg fuzzy_max_expansions: Maximum number of terms to which the query
-        expands for fuzzy matching. Defaults to `50` if omitted.
-    :arg fuzzy_prefix_length: Number of beginning characters left
-        unchanged for fuzzy matching.
-    :arg fuzzy_rewrite: Method used to rewrite the query.
-    :arg fuzzy_transpositions: If `true`, edits for fuzzy matching include
-        transpositions of two adjacent characters (for example, `ab` to
-        `ba`). Defaults to `True` if omitted.
-    :arg lenient: If `true`, format-based errors, such as providing a text
-        value for a numeric field, are ignored.
-    :arg max_determinized_states: Maximum number of automaton states
-        required for the query. Defaults to `10000` if omitted.
-    :arg minimum_should_match: Minimum number of clauses that must match
-        for a document to be returned.
-    :arg phrase_slop: Maximum number of positions allowed between matching
-        tokens for phrases.
-    :arg quote_analyzer: Analyzer used to convert quoted text in the query
-        string into tokens. For quoted text, this parameter overrides the
-        analyzer specified in the `analyzer` parameter.
-    :arg quote_field_suffix: Suffix appended to quoted text in the query
-        string. You can use this suffix to use a different analysis method
-        for exact matches.
-    :arg rewrite: Method used to rewrite the query.
-    :arg tie_breaker: How to combine the queries generated from the
-        individual search terms in the resulting `dis_max` query.
-    :arg time_zone: Coordinated Universal Time (UTC) offset or IANA time
-        zone used to convert date values in the query string to UTC.
-    :arg type: Determines how the query matches and scores documents.
-        Defaults to `'best_fields'` if omitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "query_string"
 
@@ -1950,12 +1266,6 @@ class QueryString(Query):
 
 
 class Range(Query):
-    """
-    Returns documents that contain terms within a provided range.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "range"
 
@@ -1972,27 +1282,6 @@ class Range(Query):
 
 
 class RankFeature(Query):
-    """
-    Boosts the relevance score of documents based on the numeric value of
-    a `rank_feature` or `rank_features` field.
-
-    :arg field: (required) `rank_feature` or `rank_features` field used to
-        boost relevance scores.
-    :arg saturation: Saturation function used to boost relevance scores
-        based on the value of the rank feature `field`.
-    :arg log: Logarithmic function used to boost relevance scores based on
-        the value of the rank feature `field`.
-    :arg linear: Linear function used to boost relevance scores based on
-        the value of the rank feature `field`.
-    :arg sigmoid: Sigmoid function used to boost relevance scores based on
-        the value of the rank feature `field`.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "rank_feature"
 
@@ -2029,12 +1318,6 @@ class RankFeature(Query):
 
 
 class Regexp(Query):
-    """
-    Returns documents that contain terms matching a regular expression.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "regexp"
 
@@ -2051,18 +1334,6 @@ class Regexp(Query):
 
 
 class Rule(Query):
-    """
-    :arg organic: (required)
-    :arg match_criteria: (required)
-    :arg ruleset_ids:
-    :arg ruleset_id:
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "rule"
     _param_defs = {
@@ -2092,19 +1363,6 @@ class Rule(Query):
 
 
 class Script(Query):
-    """
-    Filters documents based on a provided script. The script query is
-    typically used in a filter context.
-
-    :arg script: (required) Contains a script to run as a query. This
-        script must return a boolean value, `true` or `false`.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "script"
 
@@ -2120,22 +1378,6 @@ class Script(Query):
 
 
 class ScriptScore(Query):
-    """
-    Uses a script to provide a custom score for returned documents.
-
-    :arg query: (required) Query used to return documents.
-    :arg script: (required) Script used to compute the score of documents
-        returned by the query. Important: final relevance scores from the
-        `script_score` query cannot be negative.
-    :arg min_score: Documents with a score lower than this floating point
-        number are excluded from the search results.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "script_score"
     _param_defs = {
@@ -2163,19 +1405,6 @@ class ScriptScore(Query):
 
 
 class Semantic(Query):
-    """
-    A semantic query to semantic_text field types
-
-    :arg field: (required) The field to query, which must be a
-        semantic_text field type
-    :arg query: (required) The query text
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "semantic"
 
@@ -2192,20 +1421,6 @@ class Semantic(Query):
 
 
 class Shape(Query):
-    """
-    Queries documents that contain fields indexed using the `shape` type.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg ignore_unmapped: When set to `true` the query ignores an unmapped
-        field and will not match any documents.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "shape"
 
@@ -2228,49 +1443,6 @@ class Shape(Query):
 
 
 class SimpleQueryString(Query):
-    """
-    Returns documents based on a provided query string, using a parser
-    with a limited but fault-tolerant syntax.
-
-    :arg query: (required) Query string in the simple query string syntax
-        you wish to parse and use for search.
-    :arg analyzer: Analyzer used to convert text in the query string into
-        tokens.
-    :arg analyze_wildcard: If `true`, the query attempts to analyze
-        wildcard terms in the query string.
-    :arg auto_generate_synonyms_phrase_query: If `true`, the parser
-        creates a match_phrase query for each multi-position token.
-        Defaults to `True` if omitted.
-    :arg default_operator: Default boolean logic used to interpret text in
-        the query string if no operators are specified. Defaults to `'or'`
-        if omitted.
-    :arg fields: Array of fields you wish to search. Accepts wildcard
-        expressions. You also can boost relevance scores for matches to
-        particular fields using a caret (`^`) notation. Defaults to the
-        `index.query.default_field index` setting, which has a default
-        value of `*`.
-    :arg flags: List of enabled operators for the simple query string
-        syntax. Defaults to `ALL` if omitted.
-    :arg fuzzy_max_expansions: Maximum number of terms to which the query
-        expands for fuzzy matching. Defaults to `50` if omitted.
-    :arg fuzzy_prefix_length: Number of beginning characters left
-        unchanged for fuzzy matching.
-    :arg fuzzy_transpositions: If `true`, edits for fuzzy matching include
-        transpositions of two adjacent characters (for example, `ab` to
-        `ba`).
-    :arg lenient: If `true`, format-based errors, such as providing a text
-        value for a numeric field, are ignored.
-    :arg minimum_should_match: Minimum number of clauses that must match
-        for a document to be returned.
-    :arg quote_field_suffix: Suffix appended to quoted text in the query
-        string.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "simple_query_string"
 
@@ -2319,20 +1491,6 @@ class SimpleQueryString(Query):
 
 
 class SpanContaining(Query):
-    """
-    Returns matches which enclose another span query.
-
-    :arg big: (required) Can be any span query. Matching spans from `big`
-        that contain matches from `little` are returned.
-    :arg little: (required) Can be any span query. Matching spans from
-        `big` that contain matches from `little` are returned.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_containing"
 
@@ -2349,19 +1507,6 @@ class SpanContaining(Query):
 
 
 class SpanFieldMasking(Query):
-    """
-    Wrapper to allow span queries to participate in composite single-field
-    span queries by _lying_ about their search field.
-
-    :arg field: (required)
-    :arg query: (required)
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_field_masking"
 
@@ -2378,19 +1523,6 @@ class SpanFieldMasking(Query):
 
 
 class SpanFirst(Query):
-    """
-    Matches spans near the beginning of a field.
-
-    :arg end: (required) Controls the maximum end position permitted in a
-        match.
-    :arg match: (required) Can be any other span type query.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_first"
 
@@ -2407,20 +1539,6 @@ class SpanFirst(Query):
 
 
 class SpanMulti(Query):
-    """
-    Allows you to wrap a multi term query (one of `wildcard`, `fuzzy`,
-    `prefix`, `range`, or `regexp` query) as a `span` query, so it can be
-    nested.
-
-    :arg match: (required) Should be a multi term query (one of
-        `wildcard`, `fuzzy`, `prefix`, `range`, or `regexp` query).
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_multi"
     _param_defs = {
@@ -2439,22 +1557,6 @@ class SpanMulti(Query):
 
 
 class SpanNear(Query):
-    """
-    Matches spans which are near one another. You can specify `slop`, the
-    maximum number of intervening unmatched positions, as well as whether
-    matches are required to be in-order.
-
-    :arg clauses: (required) Array of one or more other span type queries.
-    :arg in_order: Controls whether matches are required to be in-order.
-    :arg slop: Controls the maximum number of intervening unmatched
-        positions permitted.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_near"
 
@@ -2481,28 +1583,6 @@ class SpanNear(Query):
 
 
 class SpanNot(Query):
-    """
-    Removes matches which overlap with another span query or which are
-    within x tokens before (controlled by the parameter `pre`) or y tokens
-    after (controlled by the parameter `post`) another span query.
-
-    :arg exclude: (required) Span query whose matches must not overlap
-        those returned.
-    :arg include: (required) Span query whose matches are filtered.
-    :arg dist: The number of tokens from within the include span that
-        can’t have overlap with the exclude span. Equivalent to setting
-        both `pre` and `post`.
-    :arg post: The number of tokens after the include span that can’t have
-        overlap with the exclude span.
-    :arg pre: The number of tokens before the include span that can’t have
-        overlap with the exclude span.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_not"
 
@@ -2531,17 +1611,6 @@ class SpanNot(Query):
 
 
 class SpanOr(Query):
-    """
-    Matches the union of its span clauses.
-
-    :arg clauses: (required) Array of one or more other span type queries.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_or"
 
@@ -2559,12 +1628,6 @@ class SpanOr(Query):
 
 
 class SpanTerm(Query):
-    """
-    Matches spans containing a term.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "span_term"
 
@@ -2581,20 +1644,6 @@ class SpanTerm(Query):
 
 
 class SpanWithin(Query):
-    """
-    Returns matches which are enclosed inside another span query.
-
-    :arg big: (required) Can be any span query. Matching spans from
-        `little` that are enclosed within `big` are returned.
-    :arg little: (required) Can be any span query. Matching spans from
-        `little` that are enclosed within `big` are returned.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "span_within"
 
@@ -2611,41 +1660,6 @@ class SpanWithin(Query):
 
 
 class SparseVector(Query):
-    """
-    Using input query vectors or a natural language processing model to
-    convert a query into a list of token-weight pairs, queries against a
-    sparse vector field.
-
-    :arg field: (required) The name of the field that contains the token-
-        weight pairs to be searched against. This field must be a mapped
-        sparse_vector field.
-    :arg query_vector: Dictionary of precomputed sparse vectors and their
-        associated weights. Only one of inference_id or query_vector may
-        be supplied in a request.
-    :arg inference_id: The inference ID to use to convert the query text
-        into token-weight pairs. It must be the same inference ID that was
-        used to create the tokens from the input text. Only one of
-        inference_id and query_vector is allowed. If inference_id is
-        specified, query must also be specified. Only one of inference_id
-        or query_vector may be supplied in a request.
-    :arg query: The query text you want to use for search. If inference_id
-        is specified, query must also be specified.
-    :arg prune: Whether to perform pruning, omitting the non-significant
-        tokens from the query to improve query performance. If prune is
-        true but the pruning_config is not specified, pruning will occur
-        but default values will be used. Default: false
-    :arg pruning_config: Optional pruning configuration. If enabled, this
-        will omit non-significant tokens from the query in order to
-        improve query performance. This is only used if prune is set to
-        true. If prune is set to true but pruning_config is not specified,
-        default values will be used.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "sparse_vector"
 
@@ -2678,14 +1692,6 @@ class SparseVector(Query):
 
 
 class Term(Query):
-    """
-    Returns documents that contain an exact term in a provided field. To
-    return a document, the query term must exactly match the queried
-    field's value, including whitespace and capitalization.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "term"
 
@@ -2702,20 +1708,6 @@ class Term(Query):
 
 
 class Terms(Query):
-    """
-    Returns documents that contain one or more exact terms in a provided
-    field. To return a document, one or more terms must exactly match a
-    field value, including whitespace and capitalization.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "terms"
 
@@ -2739,22 +1731,12 @@ class Terms(Query):
         super().__init__(boost=boost, _name=_name, **kwargs)
 
     def _setattr(self, name: str, value: Any) -> None:
-        # here we convert any iterables that are not strings to lists
         if hasattr(value, "__iter__") and not isinstance(value, (str, list, dict)):
             value = list(value)
         super()._setattr(name, value)
 
 
 class TermsSet(Query):
-    """
-    Returns documents that contain a minimum number of exact terms in a
-    provided field. To return a document, a required number of terms must
-    exactly match the field values, including whitespace and
-    capitalization.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "terms_set"
 
@@ -2771,14 +1753,6 @@ class TermsSet(Query):
 
 
 class TextExpansion(Query):
-    """
-    Uses a natural language processing model to convert the query text
-    into a list of token-weight pairs which are then used in a query
-    against a sparse vector or rank features field.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "text_expansion"
 
@@ -2797,13 +1771,6 @@ class TextExpansion(Query):
 
 
 class WeightedTokens(Query):
-    """
-    Supports returning text_expansion query results by sending in
-    precomputed tokens with the query.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "weighted_tokens"
 
@@ -2822,12 +1789,6 @@ class WeightedTokens(Query):
 
 
 class Wildcard(Query):
-    """
-    Returns documents that contain terms matching a wildcard pattern.
-
-    :arg _field: The field to use in this query.
-    :arg _value: The query value for the field.
-    """
 
     name = "wildcard"
 
@@ -2844,18 +1805,6 @@ class Wildcard(Query):
 
 
 class Wrapper(Query):
-    """
-    A query that accepts any other query as base64 encoded string.
-
-    :arg query: (required) A base64 encoded query. The binary data format
-        can be any of JSON, YAML, CBOR or SMILE encodings
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "wrapper"
 
@@ -2871,15 +1820,6 @@ class Wrapper(Query):
 
 
 class Type(Query):
-    """
-    :arg value: (required)
-    :arg boost: Floating point number used to decrease or increase the
-        relevance scores of the query. Boost values are relative to the
-        default value of 1.0. A boost value between 0 and 1.0 decreases
-        the relevance score. A value greater than 1.0 increases the
-        relevance score. Defaults to `1` if omitted.
-    :arg _name:
-    """
 
     name = "type"
 

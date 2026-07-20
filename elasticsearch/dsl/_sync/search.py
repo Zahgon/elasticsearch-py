@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import contextlib
 from typing import (
@@ -60,24 +44,7 @@ class Search(SearchBase[_R]):
         return ResultsIterator(self)
 
     def count(self) -> int:
-        """
-        Return the number of hits matching the query and filters. Note that
-        only the actual number is returned.
-        """
-        if hasattr(self, "_response") and self._response.hits.total.relation == "eq":  # type: ignore[attr-defined]
-            return cast(int, self._response.hits.total.value)  # type: ignore[attr-defined]
-
-        es = get_connection(self._using)
-
-        d = self.to_dict(count=True)
-        # TODO: failed shards detection
-        resp = es.count(
-            index=self._index,
-            query=cast(Optional[Dict[str, Any]], d.get("query", None)),
-            **self._params,
-        )
-
-        return cast(int, resp["count"])
+        pass
 
     def execute(self, ignore_cache: bool = False) -> Response[_R]:
         """
@@ -116,69 +83,17 @@ class Search(SearchBase[_R]):
             yield self._get_result(cast(AttrDict[Any], hit))
 
     def delete(self) -> AttrDict[Any]:
-        """
-        ``delete()`` executes the query by delegating to ``delete_by_query()``.
-
-        Use the ``params`` method to specify any additional arguments you wish to
-        pass to the underlying ``delete_by_query`` helper from ``elasticsearch-py`` -
-        https://elasticsearch-py.readthedocs.io/en/latest/api/elasticsearch.html#elasticsearch.Elasticsearch.delete_by_query
-        """
-
-        es = get_connection(self._using)
-        assert self._index is not None
-
-        return AttrDict(
-            cast(
-                Dict[str, Any],
-                es.delete_by_query(
-                    index=self._index, body=self.to_dict(), **self._params
-                ),
-            )
-        )
+        pass
 
     @contextlib.contextmanager
     def point_in_time(self, keep_alive: str = "1m") -> Iterator[Self]:
-        """
-        Open a point in time (pit) that can be used across several searches.
-
-        This method implements a context manager that returns a search object
-        configured to operate within the created pit.
-
-        :arg keep_alive: the time to live for the point in time, renewed with each search request
-        """
-        es = get_connection(self._using)
-
-        pit = es.open_point_in_time(index=self._index or "*", keep_alive=keep_alive)
-        search = self.index().extra(pit={"id": pit["id"], "keep_alive": keep_alive})
-        if not search._sort:
-            search = search.sort("_shard_doc")
-        yield search
-        es.close_point_in_time(id=pit["id"])
+        pass
 
     def iterate(self, keep_alive: str = "1m") -> Iterator[_R]:
-        """
-        Return a generator that iterates over all the documents matching the query.
-
-        This method uses a point in time to provide consistent results even when
-        the index is changing. It should be preferred over ``scan()``.
-
-        :arg keep_alive: the time to live for the point in time, renewed with each new search request
-        """
-        with self.point_in_time(keep_alive=keep_alive) as s:
-            while True:
-                r = s.execute()
-                for hit in r:
-                    yield hit
-                if len(r.hits) == 0:
-                    break
-                s = s.search_after()
+        pass
 
 
 class MultiSearch(MultiSearchBase[_R]):
-    """
-    Combine multiple :class:`~elasticsearch.dsl.Search` objects into a single
-    request.
-    """
 
     _using: UsingType
 
@@ -216,7 +131,7 @@ class MultiSearch(MultiSearchBase[_R]):
 
 class EmptySearch(Search[_R]):
     def count(self) -> int:
-        return 0
+        pass
 
     def execute(self, ignore_cache: bool = False) -> Response[_R]:
         return self._response_class(self, {"hits": {"total": 0, "hits": []}})
@@ -226,4 +141,4 @@ class EmptySearch(Search[_R]):
         yield  # a bit strange, but this forces an empty generator function
 
     def delete(self) -> AttrDict[Any]:
-        return AttrDict[Any]({})
+        pass

@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 from typing import Any, Dict, Type
 
@@ -46,32 +30,14 @@ class UpdateByQueryBase(Request[_R]):
         self._query_proxy = QueryProxy(self, "query")
 
     def filter(self, *args: Any, **kwargs: Any) -> Self:
-        return self.query(Bool(filter=[Q(*args, **kwargs)]))
+        pass
 
     def exclude(self, *args: Any, **kwargs: Any) -> Self:
-        return self.query(Bool(filter=[~Q(*args, **kwargs)]))
+        pass
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> Self:
-        """
-        Construct a new `UpdateByQuery` instance from a raw dict containing the search
-        body. Useful when migrating from raw dictionaries.
-
-        Example::
-
-            ubq = UpdateByQuery.from_dict({
-                "query": {
-                    "bool": {
-                        "must": [...]
-                    }
-                },
-                "script": {...}
-            })
-            ubq = ubq.filter('term', published=True)
-        """
-        u = cls()
-        u.update_from_dict(d)
-        return u
+        pass
 
     def _clone(self) -> Self:
         """
@@ -95,40 +61,10 @@ class UpdateByQueryBase(Request[_R]):
         return ubq
 
     def update_from_dict(self, d: Dict[str, Any]) -> Self:
-        """
-        Apply options from a serialized body to the current instance. Modifies
-        the object in-place. Used mostly by ``from_dict``.
-        """
-        d = d.copy()
-        if "query" in d:
-            self.query._proxied = Q(d.pop("query"))
-        if "script" in d:
-            self._script = d.pop("script")
-        self._extra.update(d)
-        return self
+        pass
 
     def script(self, **kwargs: Any) -> Self:
-        """
-        Define update action to take:
-        https://www.elastic.co/guide/en/elasticsearch/reference/current/modules-scripting-using.html
-        for more details.
-
-        Note: the API only accepts a single script, so
-        calling the script multiple times will overwrite.
-
-        Example::
-
-            ubq = Search()
-            ubq = ubq.script(source="ctx._source.likes++"")
-            ubq = ubq.script(source="ctx._source.likes += params.f"",
-                         lang="expression",
-                         params={'f': 3})
-        """
-        ubq = self._clone()
-        if ubq._script:
-            ubq._script = {}
-        ubq._script.update(kwargs)
-        return ubq
+        pass
 
     def to_dict(self, **kwargs: Any) -> Dict[str, Any]:
         """

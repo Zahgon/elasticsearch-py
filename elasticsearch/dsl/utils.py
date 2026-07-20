@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 
 import collections.abc
@@ -70,7 +54,6 @@ DOC_META_FIELDS = frozenset(
 
 META_FIELDS = frozenset(
     (
-        # Elasticsearch metadata fields, except 'type'
         "index",
         "using",
         "score",
@@ -104,7 +87,6 @@ class AttrList(Generic[_ValT]):
     def __init__(
         self, l: List[_ValT], obj_wrapper: Optional[Callable[[_ValT], Any]] = None
     ):
-        # make iterables into lists
         if not isinstance(l, list):
             l = list(l)
         self._l_ = l
@@ -116,7 +98,6 @@ class AttrList(Generic[_ValT]):
     def __eq__(self, other: Any) -> bool:
         if isinstance(other, AttrList):
             return other._l_ == self._l_
-        # make sure we still equal to a dict with the same data
         return bool(other == self._l_)
 
     def __ne__(self, other: Any) -> bool:
@@ -154,21 +135,15 @@ class AttrList(Generic[_ValT]):
         self._l_, self._obj_wrapper = state
 
     def to_list(self) -> List[_ValT]:
-        return self._l_
+        pass
 
 
 class AttrDict(Generic[_ValT]):
-    """
-    Helper class to provide attribute like access (read and write) to
-    dictionaries. Used to provide a convenient way to access both results and
-    nested dsl dicts.
-    """
 
     _d_: Dict[str, _ValT]
     RESERVED: Dict[str, str] = {"from_": "from"}
 
     def __init__(self, d: Dict[str, _ValT]):
-        # assign the inner dict manually to prevent __setattr__ from firing
         super().__setattr__("_d_", d)
 
     def __contains__(self, key: object) -> bool:
@@ -180,13 +155,11 @@ class AttrDict(Generic[_ValT]):
     __bool__ = __nonzero__
 
     def __dir__(self) -> List[str]:
-        # introspection for auto-complete in IPython etc
         return list(self._d_.keys())
 
     def __eq__(self, other: Any) -> bool:
         if isinstance(other, AttrDict):
             return other._d_ == self._d_
-        # make sure we still equal to a dict with the same data
         return bool(other == self._d_)
 
     def __ne__(self, other: Any) -> bool:
@@ -230,25 +203,13 @@ class AttrDict(Generic[_ValT]):
         del self._d_[self.RESERVED.get(key, key)]
 
     def __setattr__(self, name: str, value: _ValT) -> None:
-        # Here we need to decide if this is a real setattr, or if this value is
-        # a dictionary set using setattr syntax. This is trciky as naming
-        # collisions are possible.
-        #
-        # We interpret this as a dictionary set if:
-        # - the dictionary already has the key in it, or
-        # - the given key is not a class property, or
-        # - the given key is a property, but it has no setter
-        # We make an exception for "__orig_class__", which is reserved for
-        # Python use.
         if (
             name in self._d_
             or not hasattr(self.__class__, name)
             or not hasattr(getattr(self.__class__, name), "fset")
         ) and name != "__orig_class__":
-            # set in the dictionary
             self._d_[self.RESERVED.get(name, name)] = value
         else:
-            # set as an attribute
             super().__setattr__(name, value)
 
     def __iter__(self) -> Iterator[str]:
@@ -267,17 +228,6 @@ class AttrDict(Generic[_ValT]):
 
 
 class DslMeta(type):
-    """
-    Base Metaclass for DslBase subclasses that builds a registry of all classes
-    for given DslBase subclass (== all the query types for the Query subclass
-    of DslBase).
-
-    It then uses the information from that registry (as well as `name` and
-    `shortcut` attributes from the base class) to construct any subclass based
-    on it's name.
-
-    For typical use see `QueryMeta` and `Query` in `elasticsearch.dsl.query`.
-    """
 
     name: str
     _classes: Dict[str, type]
@@ -286,17 +236,13 @@ class DslMeta(type):
 
     def __init__(cls, name: str, bases: Tuple[type, ...], attrs: Dict[str, Any]):
         super().__init__(name, bases, attrs)
-        # skip for DslBase
         if not hasattr(cls, "_type_shortcut"):
             return
         if not cls.name:
-            # abstract base class, register it's shortcut
             cls._types[cls._type_name] = cls._type_shortcut
-            # and create a registry for subclasses
             if not hasattr(cls, "_classes"):
                 cls._classes = {}
         elif cls.name not in cls._classes:
-            # normal class, register it
             cls._classes[cls.name] = cls
 
     @classmethod
@@ -308,20 +254,6 @@ class DslMeta(type):
 
 
 class DslBase(metaclass=DslMeta):
-    """
-    Base class for all DSL objects - queries, filters, aggregations etc. Wraps
-    a dictionary representing the object's json.
-
-    Provides several feature:
-        - attribute access to the wrapped dictionary (.field instead of ['field'])
-        - _clone method returning a copy of self
-        - to_dict method to serialize into dict (to be sent via elasticsearch-py)
-        - basic logical operators (&, | and ~) using a Bool(Filter|Query) TODO:
-          move into a class specific for Query/Filter
-        - respects the definition of the class and (de)serializes it's
-          attributes based on the `_param_defs` definition (for example turning
-          all values in the `must` attribute into Query objects)
-    """
 
     _param_defs: ClassVar[Dict[str, Dict[str, Union[str, bool]]]] = {}
 
@@ -345,22 +277,14 @@ class DslBase(metaclass=DslMeta):
         for pname, pvalue in params.items():
             if pvalue is DEFAULT:
                 continue
-            # expand "__" to dots
             if "__" in pname and _expand__to_dot:
                 pname = pname.replace("__", ".")
-            # convert instrumented fields to string
             if type(pvalue).__name__ == "InstrumentedField":
                 pvalue = str(pvalue)
             self._setattr(pname, pvalue)
 
     def _repr_params(self) -> str:
-        """Produce a repr of all our parameters to be used in __repr__."""
-        return ", ".join(
-            f"{n.replace('.', '__')}={v!r}"
-            for (n, v) in sorted(self._params.items())
-            # make sure we don't include empty typed params
-            if "type" not in self._param_defs.get(n, {}) or v
-        )
+        pass
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self._repr_params()})"
@@ -377,16 +301,13 @@ class DslBase(metaclass=DslMeta):
         return self._setattr(name, value)
 
     def _setattr(self, name: str, value: Any) -> None:
-        # if this attribute has special type assigned to it...
         name = AttrDict.RESERVED.get(name, name)
         if name in self._param_defs:
             pinfo = self._param_defs[name]
 
             if "type" in pinfo:
-                # get the shortcut used to construct this type (query.Q, aggs.A, etc)
                 shortcut = self.__class__.get_dsl_type(str(pinfo["type"]))
 
-                # list of dict(name -> DslBase)
                 if pinfo.get("multi") and pinfo.get("hash"):
                     if not isinstance(value, (tuple, list)):
                         value = (value,)
@@ -398,11 +319,9 @@ class DslBase(metaclass=DslMeta):
                         value = (value,)
                     value = list(map(shortcut, value))
 
-                # dict(name -> DslBase), make sure we pickup all the objs
                 elif pinfo.get("hash"):
                     value = {k: shortcut(v) for (k, v) in value.items()}
 
-                # single value object, just convert
                 else:
                     value = shortcut(value)
         self._params[name] = value
@@ -417,8 +336,6 @@ class DslBase(metaclass=DslMeta):
         try:
             value = self._params[name]
         except KeyError:
-            # compound types should never throw AttributeError and return empty
-            # container instead
             if name in self._param_defs:
                 pinfo = self._param_defs[name]
                 if pinfo.get("multi"):
@@ -430,7 +347,6 @@ class DslBase(metaclass=DslMeta):
                 f"{self.__class__.__name__!r} object has no attribute {name!r}"
             )
 
-        # wrap nested dicts in AttrDict for convenient access
         if isinstance(value, dict):
             return AttrDict(value)
         return value
@@ -443,31 +359,24 @@ class DslBase(metaclass=DslMeta):
         for pname, value in self._params.items():
             pinfo = self._param_defs.get(pname)
 
-            # typed param
             if pinfo and "type" in pinfo:
-                # don't serialize empty lists and dicts for typed fields
                 if value in ({}, []):
                     continue
 
-                # list of dict(name -> DslBase)
                 if pinfo.get("multi") and pinfo.get("hash"):
                     value = list(
                         {k: v.to_dict() for k, v in obj.items()} for obj in value
                     )
 
-                # multi-values are serialized as list of dicts
                 elif pinfo.get("multi"):
                     value = list(map(lambda x: x.to_dict(), value))
 
-                # squash all the hash values into one dict
                 elif pinfo.get("hash"):
                     value = {k: v.to_dict() for k, v in value.items()}
 
-                # serialize single values
                 else:
                     value = value.to_dict()
 
-            # serialize anything with to_dict method
             elif hasattr(value, "to_dict"):
                 value = value.to_dict()
 
@@ -501,7 +410,6 @@ class HitMeta(HitMetaBase):
             if k not in exclude
         }
         if "type" in d:
-            # make sure we are consistent everywhere in python
             d["doc_type"] = d.pop("type")
         super().__init__(d)
 
@@ -519,7 +427,6 @@ class ObjectBase(AttrDict[Any]):
 
         super(AttrDict, self).__setattr__("meta", HitMeta(meta))
 
-        # process field defaults
         if hasattr(self, "_defaults"):
             for name in self._defaults:
                 if name not in kwargs:
@@ -545,7 +452,6 @@ class ObjectBase(AttrDict[Any]):
             if not cls._index._mapping:
                 return
             for name in cls._index._mapping:
-                # don't return fields that are in _doc_type
                 if name in cls._doc_type.mapping:
                     continue
                 field = cls._index._mapping[name]
@@ -556,7 +462,6 @@ class ObjectBase(AttrDict[Any]):
         try:
             return cls._doc_type.mapping[name]
         except KeyError:
-            # fallback to fields on the Index
             if hasattr(cls, "_index") and cls._index._mapping:
                 try:
                     return cls._index._mapping[name]
@@ -623,7 +528,6 @@ class ObjectBase(AttrDict[Any]):
     def to_dict(self, skip_empty: bool = True) -> Dict[str, Any]:
         out = {}
         for k, v in self._d_.items():
-            # if this is a mapped field,
             f = self.__get_field(k)
             name = k
             if f is not None and hasattr(f, "_es_name") and f._es_name:
@@ -631,19 +535,14 @@ class ObjectBase(AttrDict[Any]):
             if f and f._coerce:
                 v = f.serialize(v, skip_empty=skip_empty)
 
-            # if someone assigned AttrList, unwrap it
             if isinstance(v, AttrList):
                 v = v._l_
 
             if skip_empty:
-                # don't serialize empty values
-                # careful not to include numeric zeros
                 try:
                     if v in ([], {}, None):
                         continue
                 except ValueError:
-                    # the above fails when v is a numpy array
-                    # try using len() instead
                     try:
                         if len(v) == 0:
                             continue
@@ -660,7 +559,6 @@ class ObjectBase(AttrDict[Any]):
             if data is None and optional:
                 continue
             try:
-                # save the cleaned value
                 data = field.clean(data)
             except ValidationException as e:
                 errors.setdefault(name, []).append(e)

@@ -1,19 +1,3 @@
-#  Licensed to Elasticsearch B.V. under one or more contributor
-#  license agreements. See the NOTICE file distributed with
-#  this work for additional information regarding copyright
-#  ownership. Elasticsearch B.V. licenses this file to you under
-#  the Apache License, Version 2.0 (the "License"); you may
-#  not use this file except in compliance with the License.
-#  You may obtain a copy of the License at
-#
-# 	http://www.apache.org/licenses/LICENSE-2.0
-#
-#  Unless required by applicable law or agreed to in writing,
-#  software distributed under the License is distributed on an
-#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-#  KIND, either express or implied.  See the License for the
-#  specific language governing permissions and limitations
-#  under the License.
 
 import typing as t
 
@@ -42,39 +26,7 @@ class SearchApplicationClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Delete a search application.</p>
-          <p>Remove a search application and its associated alias. Indices attached to the search application are not removed.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-delete>`_
-
-        :param name: The name of the search application to delete.
-        """
-        if name in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'name'")
-        __path_parts: t.Dict[str, str] = {"name": _quote(name)}
-        __path = f'/_application/search_application/{__path_parts["name"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "DELETE",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="search_application.delete",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters()
     @_availability_warning(Stability.EXPERIMENTAL)
@@ -87,39 +39,7 @@ class SearchApplicationClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Delete a behavioral analytics collection.</p>
-          <p>The associated data stream is also deleted.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-delete-behavioral-analytics>`_
-
-        :param name: The name of the analytics collection to be deleted
-        """
-        if name in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'name'")
-        __path_parts: t.Dict[str, str] = {"name": _quote(name)}
-        __path = f'/_application/analytics/{__path_parts["name"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "DELETE",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="search_application.delete_behavioral_analytics",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters()
     @_availability_warning(Stability.BETA)
@@ -176,41 +96,7 @@ class SearchApplicationClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Get behavioral analytics collections.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-get-behavioral-analytics>`_
-
-        :param name: A list of analytics collections to limit the returned information
-        """
-        __path_parts: t.Dict[str, str]
-        if name not in SKIP_IN_PATH:
-            __path_parts = {"name": _quote(name)}
-            __path = f'/_application/analytics/{__path_parts["name"]}'
-        else:
-            __path_parts = {}
-            __path = "/_application/analytics"
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "GET",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="search_application.get_behavioral_analytics",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         parameter_aliases={"from": "from_"},
@@ -227,45 +113,7 @@ class SearchApplicationClient(NamespacedClient):
         q: t.Optional[str] = None,
         size: t.Optional[int] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Get search applications.</p>
-          <p>Get information about search applications.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-get-behavioral-analytics>`_
-
-        :param from_: Starting offset.
-        :param q: Query in the Lucene query string syntax.
-        :param size: Specifies a max number of results to get.
-        """
-        __path_parts: t.Dict[str, str] = {}
-        __path = "/_application/search_application"
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if from_ is not None:
-            __query["from"] = from_
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        if q is not None:
-            __query["q"] = q
-        if size is not None:
-            __query["size"] = size
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "GET",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="search_application.list",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_name="payload",
@@ -284,56 +132,7 @@ class SearchApplicationClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Create a behavioral analytics collection event.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-post-behavioral-analytics-event>`_
-
-        :param collection_name: The name of the behavioral analytics collection.
-        :param event_type: The analytics event type.
-        :param payload:
-        :param debug: Whether the response type has to include more details
-        """
-        if collection_name in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'collection_name'")
-        if event_type in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'event_type'")
-        if payload is None and body is None:
-            raise ValueError(
-                "Empty value passed for parameters 'payload' and 'body', one of them should be set."
-            )
-        elif payload is not None and body is not None:
-            raise ValueError("Cannot set both 'payload' and 'body'")
-        __path_parts: t.Dict[str, str] = {
-            "collection_name": _quote(collection_name),
-            "event_type": _quote(event_type),
-        }
-        __path = f'/_application/analytics/{__path_parts["collection_name"]}/event/{__path_parts["event_type"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if debug is not None:
-            __query["debug"] = debug
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __body = payload if payload is not None else body
-        __headers = {"accept": "application/json", "content-type": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "POST",
-            __path,
-            params=__query,
-            headers=__headers,
-            body=__body,
-            endpoint_id="search_application.post_behavioral_analytics_event",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_name="search_application",
@@ -408,38 +207,7 @@ class SearchApplicationClient(NamespacedClient):
         human: t.Optional[bool] = None,
         pretty: t.Optional[bool] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Create a behavioral analytics collection.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-put-behavioral-analytics>`_
-
-        :param name: The name of the analytics collection to be created or updated.
-        """
-        if name in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'name'")
-        __path_parts: t.Dict[str, str] = {"name": _quote(name)}
-        __path = f'/_application/analytics/{__path_parts["name"]}'
-        __query: t.Dict[str, t.Any] = {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        __headers = {"accept": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "PUT",
-            __path,
-            params=__query,
-            headers=__headers,
-            endpoint_id="search_application.put_behavioral_analytics",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_fields=("params",),
@@ -457,52 +225,7 @@ class SearchApplicationClient(NamespacedClient):
         pretty: t.Optional[bool] = None,
         body: t.Optional[t.Dict[str, t.Any]] = None,
     ) -> ObjectApiResponse[t.Any]:
-        """
-        .. raw:: html
-
-          <p>Render a search application query.</p>
-          <p>Generate an Elasticsearch query using the specified query parameters and the search template associated with the search application or a default template if none is specified.
-          If a parameter used in the search template is not specified in <code>params</code>, the parameter's default value will be used.
-          The API returns the specific Elasticsearch query that would be generated and run by calling the search application search API.</p>
-          <p>You must have <code>read</code> privileges on the backing alias of the search application.</p>
-
-
-        `<https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation-search-application-render-query>`_
-
-        :param name: The name of the search application to render teh query for.
-        :param params:
-        """
-        if name in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for parameter 'name'")
-        __path_parts: t.Dict[str, str] = {"name": _quote(name)}
-        __path = (
-            f'/_application/search_application/{__path_parts["name"]}/_render_query'
-        )
-        __query: t.Dict[str, t.Any] = {}
-        __body: t.Dict[str, t.Any] = body if body is not None else {}
-        if error_trace is not None:
-            __query["error_trace"] = error_trace
-        if filter_path is not None:
-            __query["filter_path"] = filter_path
-        if human is not None:
-            __query["human"] = human
-        if pretty is not None:
-            __query["pretty"] = pretty
-        if not __body:
-            if params is not None:
-                __body["params"] = params
-        if not __body:
-            __body = None  # type: ignore[assignment]
-        __headers = {"accept": "application/json", "content-type": "application/json"}
-        return await self.perform_request(  # type: ignore[return-value]
-            "POST",
-            __path,
-            params=__query,
-            headers=__headers,
-            body=__body,
-            endpoint_id="search_application.render_query",
-            path_parts=__path_parts,
-        )
+        pass
 
     @_rewrite_parameters(
         body_fields=("params",),
